@@ -68,6 +68,13 @@ export function openDb(path = DB_PATH) {
   return db;
 }
 
+// Mark several posts read (or unread) at once: scrolling past a screenful sends one request, not ten.
+export function markRead(db, ids, read = true) {
+  const ok = [...new Set(ids)].map(Number).filter(Number.isInteger).slice(0, 500);
+  if (!ok.length) return 0;
+  return db.prepare(`UPDATE items SET read = ? WHERE id IN (${ok.map(() => '?').join(',')})`).run(read ? 1 : 0, ...ok).changes;
+}
+
 export function likeItem(db, itemId, now = Date.now()) {
   const r = db.prepare(`
     INSERT OR IGNORE INTO likes (item_id, feed_id, feed_title, feed_url, feed_site_url, feed_icon,
@@ -121,12 +128,18 @@ export function listFeeds(db) {
     FROM feeds f ORDER BY COALESCE(f.title, f.url) COLLATE NOCASE`).all();
 }
 
-export function listItems(db, { feedId, unread, search, since, afterId, limit = 50, offset = 0 } = {}) {
+// `before` ({ ts, id } of the last post shown) pages by position rather than offset, so marking
+// posts read while scrolling an unread-only list doesn't make the next page skip any.
+export function listItems(db, { feedId, unread, search, since, afterId, before, limit = 50, offset = 0 } = {}) {
   const where = [];
   const args = [];
   if (feedId) { where.push('i.feed_id = ?'); args.push(feedId); }
   if (unread) where.push('i.read = 0');
   if (afterId) { where.push('i.id > ?'); args.push(Number(afterId)); }
+  if (before) {
+    where.push('(COALESCE(i.published_at, i.fetched_at) < ? OR (COALESCE(i.published_at, i.fetched_at) = ? AND i.id < ?))');
+    args.push(before.ts, before.ts, before.id);
+  }
   if (since) { where.push('COALESCE(i.published_at, i.fetched_at) >= ?'); args.push(since); }
   if (search) {
     where.push(`(i.title LIKE ? ESCAPE '\\' OR i.summary LIKE ? ESCAPE '\\' OR i.content LIKE ? ESCAPE '\\')`);

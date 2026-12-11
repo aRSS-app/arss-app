@@ -67,7 +67,7 @@ The web server and the stdio MCP process can open the same file at once (WAL mod
 JSON under `/api`. Errors come back as `{ error }` with status 400 (or 404).
 
 - Feeds: `GET /feeds`, `POST /feeds {url, interval}` (`url` may be a site address; the feed is discovered from its `<link rel="alternate">`), `PATCH /feeds/:id {interval?, title?}`, `DELETE /feeds/:id`, `POST /feeds/:id/refresh`, `POST /feeds/:id/read-all`, `POST /refresh` (every feed)
-- Items: `GET /items?feed=&unread=1&q=&after=&limit=&offset=`, `GET /latest` (highest item id, used to detect new posts), `POST /items/:id/read {read?}`
+- Items: `GET /items?feed=&unread=1&q=&after=&before=<ts>,<id>&limit=&offset=` (`before` pages from the last post shown), `GET /latest` (highest item id, used to detect new posts), `POST /items/:id/read {read?}`, `POST /items/read {ids, read?}` (batch)
 - Likes: `PUT /items/:id/like`, `DELETE /items/:id/like`, `GET /likes?q=&limit=&offset=`, `DELETE /likes/:id` (by like id, which works even after the item is gone)
 
 `interval` accepts `hourly`/`daily`/`weekly` or a whole number of minutes (minimum 5).
@@ -86,6 +86,7 @@ There is no framework or build step. It uses small template-string render functi
 - Sidebar: nav only (Home with the unread count, Liked, Following with the feed count). On narrow screens it's hidden behind the "Menu" button.
 - Following: the follow form, then one `profile()` card per feed (frequency, Refresh, Mark read, Unfollow). A feed's own page shows a larger profile card above its posts.
 - Posts: the heart button calls `toggleLike()`. On the Liked page, unliking removes the post from the list.
+- Read state: a post is marked read when it scrolls up under the header, when you tap it or open its link, or when you scroll to the end of the list. `setRead()` updates it in place (blue dot → double tick, which can be tapped to undo) and `flushRead()` sends batches, with `sendBeacon` when the page is hidden. Posts never disappear while you're looking; read ones drop out on the next load unless "Show read" (saved in localStorage) is ticked. Searches include read posts. Timelines page with `before`, not `offset`, because the unread-only list shrinks as you read.
 - A "new posts" pill polls every 60s and never moves the timeline by itself. Only Home and feed pages show the pill.
 - Always escape user and feed content with `esc()`, and pass URLs through `safe()` (http/https only). Feed content is untrusted.
 - Installable as a home-screen app (manifest, apple-touch-icon, safe-area padding). `sw.js` is network first, so UI changes show up without bumping anything; bump `CACHE` only if you change its `SHELL` list. Form fields are 16px on narrow screens so iOS doesn't zoom in when you tap them.

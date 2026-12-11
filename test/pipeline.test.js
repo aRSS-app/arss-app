@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { openDb, listItems, listLikes, likeItem, unlikeItem, parseInterval } from '../src/db.js';
+import { openDb, listItems, listLikes, likeItem, unlikeItem, markRead, parseInterval } from '../src/db.js';
 import { fetchFeed, dueFeeds, fixAmpersands } from '../src/fetcher.js';
 
 const rss = `<?xml version="1.0"?><rss version="2.0"><channel><title>Test</title><link>http://x</link>
@@ -156,4 +156,24 @@ test('likes are listed newest first and outlive unfollowing', () => {
   assert.equal(kept.title, 'Fresh');
   assert.equal(kept.feed_title, 'Feed');
   assert.equal(kept.id, null);
+});
+
+test('batch mark read, and paging by position while posts drop out', () => {
+  const db = openDb(':memory:');
+  db.prepare('INSERT INTO feeds (url, interval_minutes, created_at) VALUES (?, 60, ?)').run('http://x/feed', 0);
+  const add = db.prepare('INSERT INTO items (feed_id, guid, title, published_at, fetched_at) VALUES (1, ?, ?, ?, 0)');
+  // Two posts share a timestamp, so the page boundary has to break the tie by id.
+  for (const [g, ts] of [['a', 100], ['b', 200], ['c', 200], ['d', 300]]) add.run(g, g, ts);
+
+  const first = listItems(db, { unread: true, limit: 2 });
+  assert.deepEqual(first.map((i) => i.title), ['d', 'c']);
+  // Scrolling past the first page marks it read; an offset of 2 would now skip b and a.
+  assert.equal(markRead(db, first.map((i) => i.id)), 2);
+  const last = first.at(-1);
+  const next = listItems(db, { unread: true, limit: 2, before: { ts: last.published_at, id: last.id } });
+  assert.deepEqual(next.map((i) => i.title), ['b', 'a']);
+
+  markRead(db, [first[0].id, 'junk'], false);
+  assert.deepEqual(listItems(db, { unread: true }).map((i) => i.title), ['d', 'b', 'a']);
+  assert.equal(markRead(db, []), 0);
 });

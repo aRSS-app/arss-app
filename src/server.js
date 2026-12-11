@@ -1,5 +1,5 @@
 import express from 'express';
-import { openDb, listFeeds, listItems, listLikes, likeItem, unlikeItem, unlike, parseInterval } from './db.js';
+import { openDb, listFeeds, listItems, listLikes, likeItem, unlikeItem, unlike, markRead, parseInterval } from './db.js';
 import { fetchFeed, resolveFeedUrl, runDue } from './fetcher.js';
 import { mountMcp } from './mcp-http.js';
 
@@ -57,6 +57,7 @@ app.get('/api/items', (req, res) => {
     unread: q.unread === '1',
     search: q.q || undefined,
     afterId: q.after ? Number(q.after) : undefined,
+    before: parseBefore(q.before),
     limit: q.limit,
     offset: q.offset,
   }));
@@ -64,6 +65,19 @@ app.get('/api/items', (req, res) => {
 
 // Highest item id so far. The UI remembers it, then asks for items `after` it to spot new posts.
 app.get('/api/latest', (req, res) => res.json({ id: db.prepare('SELECT MAX(id) AS id FROM items').get().id ?? 0 }));
+
+// `before=<ts>,<id>`: the sort time and id of the last post already shown.
+function parseBefore(v) {
+  const [ts, id] = String(v || '').split(',').map(Number);
+  return Number.isFinite(ts) && Number.isInteger(id) ? { ts, id } : undefined;
+}
+
+// Batch: { ids: [...], read?: false }.
+app.post('/api/items/read', (req, res) => {
+  if (!Array.isArray(req.body?.ids)) return res.status(400).json({ error: 'ids must be an array' });
+  markRead(db, req.body.ids, req.body.read !== false);
+  res.status(204).end();
+});
 
 app.post('/api/items/:id/read', (req, res) => {
   db.prepare('UPDATE items SET read = ? WHERE id = ?').run(req.body?.read === false ? 0 : 1, req.params.id);

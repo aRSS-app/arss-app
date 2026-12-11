@@ -109,8 +109,13 @@
   .like[aria-pressed=true] svg { fill:currentColor; }
   .like.pop svg { animation:pop .3s ease-out; }
   @keyframes pop { 50% { transform:scale(1.3); } }
-  .post .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); align-self:center; flex:none; }
-  .post.read .dot { visibility:hidden; }
+  /* Read state, like a messaging app: a blue dot while unread, a double tick once read. Tap to switch. */
+  .seen { display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; margin:-8px -6px; border:0; border-radius:50%; background:transparent; color:var(--accent); }
+  .seen::before { content:''; width:9px; height:9px; border-radius:50%; background:currentColor; }
+  .seen svg { display:none; width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  .seen:hover { background:color-mix(in srgb, var(--accent) 12%, transparent); }
+  .post.read .seen::before { display:none; }
+  .post.read .seen svg { display:block; }
   .post.read h2 { font-weight:700; color:color-mix(in srgb, var(--fg) 72%, var(--bg)); }
   .end { padding:28px 16px calc(60px + env(safe-area-inset-bottom)); text-align:center; color:var(--muted); }
   /* "New posts" pill: floats under the bar until clicked, so the timeline never moves on its own. */
@@ -148,7 +153,7 @@
     <div class="row">
       <button class="ghost" id="menu" aria-label="Menu">Menu</button>
       <h1 id="heading">Home</h1>
-      <label id="unreadLabel"><input type="checkbox" id="unread"> Unread only</label>
+      <label id="readLabel"><input type="checkbox" id="showRead"> Show read</label>
       <button class="ghost" id="refresh">Refresh</button>
     </div>
     <div class="row" id="searchRow"><input type="search" id="q" placeholder="Search posts"></div>
@@ -183,7 +188,10 @@ const api = async (path, opts = {}) => {
 const PAGE = 50, POST_LENGTH = 140;
 const POLL_MS = 60_000, NEW_MAX = 100;
 // view: 'home', 'liked', 'following' or 'feed' (with `current` set to the feed's id).
-let feeds = [], view = 'home', current = null, shown = 0, latest = 0;
+// `cursor` is the sort time and id of the last post shown, for "Show older posts".
+let feeds = [], view = 'home', current = null, shown = 0, latest = 0, cursor = null;
+const TICKS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12.5l4.5 4.5 9-10M11 16.5l.5.5 9-10"/></svg>';
+const seenTitle = (read) => read ? 'Read. Tap to mark as unread' : 'Unread. Tap to mark as read';
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.6C1.5 7.6 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.5 3.1 4.3 6.4-1.8 5-9.3 9.6-9.3 9.6z"/></svg>';
 const timeline = () => view === 'home' || view === 'feed';
 
@@ -268,27 +276,84 @@ const post = (i) => {
         <h2><a href="${esc(link)}" target="_blank" rel="noopener">${esc(i.title || '(untitled)')}</a></h2>
         ${text ? `<p>${esc(text)}</p>` : ''}
         ${safe(i.image) ? `<a class="media" href="${esc(link)}" target="_blank" rel="noopener"><img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ''}
-        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button><span class="dot" title="Unread"></span>${i.author ? `<span>${esc(i.author)}</span>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">View on ${esc(host(link) || site)} ↗</a></div>
+        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button>${i.id != null ? `<button class="seen" aria-pressed="${!!i.read}" aria-label="Read" title="${seenTitle(i.read)}">${TICKS}</button>` : ''}${i.author ? `<span>${esc(i.author)}</span>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">View on ${esc(host(link) || site)} ↗</a></div>
       </div>
     </article>`;
 };
 
 async function loadItems(more = false) {
   if (view === 'following') return; // rendered by loadFeeds
-  if (!more) { shown = 0; latest = await api('/latest').then((r) => r.id, () => null); showFresh(0, 0); }
-  const p = new URLSearchParams({ limit: PAGE, offset: shown });
+  // Send any waiting read marks first, so an unread-only list doesn't bring those posts back.
+  await flushRead();
+  if (!more) { shown = 0; cursor = null; latest = await api('/latest').then((r) => r.id, () => null); showFresh(0, 0); }
+  // Read posts are hidden unless "Show read" is ticked. A search covers read posts too.
+  const hideRead = timeline() && !$('#showRead').checked && !$('#q').value;
+  const p = new URLSearchParams({ limit: PAGE });
   if (view === 'feed') p.set('feed', current);
-  if (view !== 'liked' && $('#unread').checked) p.set('unread', '1');
+  if (hideRead) p.set('unread', '1');
   if ($('#q').value) p.set('q', $('#q').value);
+  // Liked pages by offset. Timelines page by position, because posts marked read while you scroll
+  // drop out of an unread-only list and an offset would skip that many.
+  if (view === 'liked') p.set('offset', shown); else if (more && cursor) p.set('before', cursor);
   const items = await api((view === 'liked' ? '/likes?' : '/items?') + p);
   const html = items.map(post).join('');
-  if (more) $('#items').insertAdjacentHTML('beforeend', html); else $('#items').innerHTML = html;
+  if (more) $('#items').insertAdjacentHTML('beforeend', html);
+  else {
+    // Back to the top first, so posts in the new list never start above the screen and count as scrolled past.
+    passed.disconnect(); window.scrollTo(0, 0);
+    $('#items').innerHTML = html;
+  }
   shown += items.length;
+  const last = items.at(-1);
+  if (last) cursor = `${last.published_at ?? last.fetched_at},${last.id}`;
+  if (timeline()) for (const a of $('#items').querySelectorAll('article:not(.read)')) passed.observe(a);
+  const unread = timeline() && $('#items').querySelector('article:not(.read)');
   $('#end').innerHTML = items.length === PAGE ? '<button class="ghost" id="more">Show older posts</button>'
-    : shown ? "That's everything. You're all caught up."
+    : shown ? `That's everything. You're all caught up.${unread ? ' <button class="ghost" id="readAll">Mark these as read</button>' : ''}`
     : view === 'liked' ? ($('#q').value ? 'No liked posts match that search.' : 'Nothing liked yet. Tap the heart on a post to keep it here.')
+    : $('#q').value ? 'No posts match that search.'
+    : hideRead && feeds.length ? "You're all caught up. Tick Show read to see posts you've already read."
     : 'Nothing here yet. Follow a feed to get started.';
 }
+
+// Read state. Posts marked read stay where they are until the list next loads, so the timeline never
+// jumps under your thumb. Changes are sent in batches, a moment after the last one.
+const pending = new Map();
+let flushTimer;
+function setRead(a, read) {
+  if (!a?.dataset.id || a.classList.contains('read') === read) return;
+  a.classList.toggle('read', read);
+  const b = a.querySelector('.seen');
+  if (b) { b.setAttribute('aria-pressed', read); b.title = seenTitle(read); }
+  if (read) passed.unobserve(a);
+  pending.set(Number(a.dataset.id), read);
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(flushRead, 500);
+}
+async function flushRead(beacon = false) {
+  clearTimeout(flushTimer);
+  if (!pending.size) return;
+  const groups = [true, false].map((read) => ({ read, ids: [...pending].filter(([, r]) => r === read).map(([id]) => id) })).filter((g) => g.ids.length);
+  pending.clear();
+  for (const g of groups) {
+    // Leaving the page (or backgrounding the phone app): a beacon still gets through.
+    if (beacon) navigator.sendBeacon('/api/items/read', new Blob([JSON.stringify(g)], { type: 'application/json' }));
+    else await api('/items/read', { method: 'POST', body: g }).catch(() => {});
+  }
+  if (!beacon) loadFeeds().catch(() => {});
+}
+// A post counts as read once you've scrolled past it: up under the header bar or off the screen.
+const passed = new IntersectionObserver((entries) => {
+  for (const e of entries) if (!e.isIntersecting && e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0)) setRead(e.target, true);
+}, { rootMargin: `-${$('.bar').offsetHeight}px 0px 0px` });
+const markShown = () => {
+  for (const a of $('#items').querySelectorAll('article:not(.read)')) setRead(a, true);
+  $('#readAll')?.remove();
+};
+// The last few posts can't scroll off the top, so reaching the end by scrolling counts as reading them.
+new IntersectionObserver(([e]) => {
+  if (e.isIntersecting && timeline() && scrollY > 0 && !$('#more')) markShown();
+}).observe($('#end'));
 
 // New posts since the timeline was last loaded: `all` goes in the tab title, `here` (those matching
 // the current feed and search) on the pill. Nothing is inserted until the pill is clicked.
@@ -323,7 +388,7 @@ function route() {
   current = view === 'feed' ? Number(id) : null;
   $('#add').hidden = view !== 'following';
   $('#searchRow').hidden = view === 'following';
-  $('#unreadLabel').hidden = !timeline();
+  $('#readLabel').hidden = !timeline();
   $('#q').placeholder = view === 'liked' ? 'Search liked posts' : 'Search posts';
   $('#items').innerHTML = $('#end').innerHTML = '';
   document.body.classList.remove('menu');
@@ -395,19 +460,24 @@ $('#items').onclick = async (e) => {
   if (await profileAction(e.target)) return;
   const like = e.target.closest('.like');
   if (like) return toggleLike(like);
+  const a = e.target.closest('article');
+  if (e.target.closest('.seen')) return setRead(a, !a.classList.contains('read'));
   const feed = e.target.closest('[data-feed]');
   if (feed) return show(Number(feed.dataset.feed));
-  if (!e.target.closest('a')) return;
-  const a = e.target.closest('article');
-  if (a && a.dataset.id && !a.classList.contains('read')) { a.classList.add('read'); await api(`/items/${a.dataset.id}/read`, { method: 'POST', body: {} }); loadFeeds(); }
+  // Opening a post, or tapping anywhere on it, marks it read.
+  setRead(a, true);
 };
-$('#end').onclick = (e) => { if (e.target.id === 'more') { e.target.disabled = true; loadItems(true); } };
+$('#end').onclick = (e) => {
+  if (e.target.id === 'more') { e.target.disabled = true; loadItems(true); }
+  if (e.target.id === 'readAll') markShown();
+};
 $('#menu').onclick = () => { document.body.classList.toggle('menu'); window.scrollTo(0, 0); };
 $('#refresh').onclick = async (e) => { e.target.disabled = true; try { await api('/refresh', { method: 'POST' }); await reload(); } finally { e.target.disabled = false; } };
-$('#unread').onchange = () => loadItems();
+$('#showRead').onchange = (e) => { try { localStorage.setItem('arss.showRead', e.target.checked ? '1' : ''); } catch {} loadItems(); };
+try { $('#showRead').checked = !!localStorage.getItem('arss.showRead'); } catch {}
 $('#freshBtn').onclick = () => { window.scrollTo(0, 0); reload(); };
 setInterval(checkFresh, POLL_MS);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkFresh(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushRead(true); else checkFresh(); });
 let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(() => loadItems(), 250); };
 window.addEventListener('hashchange', route);
 route();
