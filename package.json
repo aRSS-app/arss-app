@@ -19,7 +19,8 @@
     "seed": "node src/seed.js",
     "test": "node --test",
     "site": "npx wrangler dev",
-    "deploy:site": "npx wrangler deploy"
+    "deploy:site": "npx wrangler deploy",
+    "service": "sh scripts/service.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
