@@ -39,6 +39,16 @@ For a server that's always up:
 
 To reach it from other devices, set `HOST=0.0.0.0` (there is no auth, so only do this on a trusted network or behind Tailscale).
 
+## On your iPhone
+
+aRSS installs as a home-screen app that opens full screen, with no Safari bars. It reads from your server, so likes, read state and follows stay the same on every device.
+
+1. Install [Tailscale](https://tailscale.com) on the Mac mini and the iPhone, signed in to the same account.
+2. On the Mac mini, leave `HOST` at its default and run `tailscale serve --bg 3333`. This gives aRSS an HTTPS address such as `https://mac-mini.your-tailnet.ts.net` that only your own devices can open. Don't use `tailscale funnel` for this: it would put the unauthenticated web UI on the public internet.
+3. On the iPhone, open that address in Safari, tap Share, then **Add to Home Screen**.
+
+The app keeps its own page cached, so it still opens when the server can't be reached and tells you so. Posts are never cached: they always come live from the server. The cache needs HTTPS, which is one reason to use `tailscale serve` instead of a plain `http://` address.
+
 ## Claude (MCP)
 
 ### HTTP (remote clients, e.g. Claude on the web or phone)
