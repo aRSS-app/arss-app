@@ -12,6 +12,7 @@ User-facing docs live in [README.md](README.md) (features, setup) and [APP.md](A
 | `npm test` | `node --test` (tests in `test/`, using in-memory SQLite and a local HTTP server; no network) |
 | `npm run seed` | Adds the example feeds in `seed/feeds.json` (safe to re-run) |
 | `npm run mcp` | MCP server over stdio |
+| `npm run service -- install\|restart\|status\|logs\|uninstall` | Runs the server as a macOS LaunchAgent (`scripts/service.sh`, see APP.md) |
 | `npm run site` / `npm run deploy:site` | Landing page only (see "Landing page" below) |
 
 Node 22.13+ is required because the app uses the built-in `node:sqlite`.
@@ -28,7 +29,7 @@ All set with environment variables; there is no config file.
 | `ARSS_TOKEN` | unset | Bearer token for `/mcp`. Bound beyond localhost with no token, `/mcp` is switched off |
 
 `.claude/launch.json` has three preview configs:
-- `arss`: the real app on port 3333, using `data/arss.db`. This is the owner's real reading data, and it is often already running.
+- `arss`: the real app on port 3333, using `data/arss.db`. This is the owner's real reading data. On the owner's Mac it normally runs under launchd (`app.arss`), so this config will fail with the port in use: don't start it, and after changing `src/` run `npm run service -- restart` instead.
 - `arss-demo`: port 3344, using `data/demo.db`. **Use this one for testing and browser checks**, so you don't change real likes, read state or follows.
 - `site`: the static landing page on port 4810.
 
@@ -42,7 +43,10 @@ src/mcp-tools.js  MCP tool definitions (list_feeds, get_items, get_item, mark_re
 src/mcp.js        MCP over stdio
 src/mcp-http.js   MCP over Streamable HTTP at /mcp (stateless, bearer token)
 src/seed.js       Loads seed/feeds.json
+scripts/service.sh  Installs/controls the launchd LaunchAgent (app.arss)
 public/index.html The whole UI: one file with inline CSS and vanilla JS
+public/sw.js      Service worker: caches the app shell for the home-screen app (never /api)
+public/manifest.webmanifest, public/icons/  Web app manifest and icons (from brand/arss-icon-square.svg)
 site/             Landing page for arss.app (separate from the app)
 brand/            Logo sources
 test/             node:test tests
@@ -84,6 +88,7 @@ There is no framework or build step. It uses small template-string render functi
 - Posts: the heart button calls `toggleLike()`. On the Liked page, unliking removes the post from the list.
 - A "new posts" pill polls every 60s and never moves the timeline by itself. Only Home and feed pages show the pill.
 - Always escape user and feed content with `esc()`, and pass URLs through `safe()` (http/https only). Feed content is untrusted.
+- Installable as a home-screen app (manifest, apple-touch-icon, safe-area padding). `sw.js` is network first, so UI changes show up without bumping anything; bump `CACHE` only if you change its `SHELL` list. Form fields are 16px on narrow screens so iOS doesn't zoom in when you tap them.
 - Theming uses CSS variables on `:root`, with dark mode via `prefers-color-scheme`. Elements that use `display:grid/flex` still hide correctly thanks to the global `[hidden]` rule.
 
 ## MCP

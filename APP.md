@@ -18,17 +18,36 @@ Paste a feed URL or just a site address (`example.com`) into the follow box; for
 
 Each feed has its own frequency (hourly, daily, weekly or custom minutes), set when subscribing and changeable per feed on the Following page. The scheduler checks once a minute and fetches any feed whose interval has elapsed. "Refresh" forces a fetch.
 
-Keep it running on the Mac mini with launchd (save as `~/Library/LaunchAgents/app.arss.plist`, fix paths, then `launchctl load` it):
+### Keep it running (launchd)
 
-    <?xml version="1.0" encoding="UTF-8"?>
-    <plist version="1.0"><dict>
-      <key>Label</key><string>app.arss</string>
-      <key>WorkingDirectory</key><string>/Users/YOU/arss-app</string>
-      <key>ProgramArguments</key><array><string>/opt/homebrew/bin/node</string><string>src/server.js</string></array>
-      <key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
-    </dict></plist>
+On a Mac, install it as a LaunchAgent so it starts when you log in and comes back if it crashes:
+
+    npm run service -- install    # writes ~/Library/LaunchAgents/app.arss.plist and starts it
+    npm run service -- status     # state, pid, restarts, last exit code
+    npm run service -- restart    # after pulling new code
+    npm run service -- logs       # tails ~/Library/Logs/arss.log
+    npm run service -- uninstall
+
+`install` uses Homebrew's `node` (a stable path, unlike nvm's versioned one); set `ARSS_NODE=/path/to/node` to choose another. It also bakes in `PORT`, `HOST`, `ARSS_TOKEN` and `ARSS_DB` if they're set when you run it, so run it again with them to change settings. The plist is readable only by you because it may hold the token.
+
+The service runs from this folder, so changes to `src/` take effect on `restart`, and `public/` changes on the next page load. Run it from a checkout you don't switch branches in.
+
+For a server that's always up:
+- **Stop it sleeping.** System Settings → Energy → turn on "Prevent automatic sleeping when the display is off" (or `sudo pmset -a sleep 0`). A sleeping Mac doesn't fetch or serve.
+- **Start after a power cut.** Turn on "Start up automatically after a power failure" (`sudo pmset -a autorestart 1`).
+- **Log in after a restart.** A LaunchAgent only runs once you've logged in. With FileVault on, macOS can't log in automatically, so after a restart someone has to log in (Screen Sharing works) before aRSS starts.
 
 To reach it from other devices, set `HOST=0.0.0.0` (there is no auth, so only do this on a trusted network or behind Tailscale).
+
+## On your iPhone
+
+aRSS installs as a home-screen app that opens full screen, with no Safari bars. It reads from your server, so likes, read state and follows stay the same on every device.
+
+1. Install [Tailscale](https://tailscale.com) on the Mac mini and the iPhone, signed in to the same account.
+2. On the Mac mini, leave `HOST` at its default and run `tailscale serve --bg 3333`. This gives aRSS an HTTPS address such as `https://mac-mini.your-tailnet.ts.net` that only your own devices can open. Don't use `tailscale funnel` for this: it would put the unauthenticated web UI on the public internet.
+3. On the iPhone, open that address in Safari, tap Share, then **Add to Home Screen**.
+
+The app keeps its own page cached, so it still opens when the server can't be reached and tells you so. Posts are never cached: they always come live from the server. The cache needs HTTPS, which is one reason to use `tailscale serve` instead of a plain `http://` address.
 
 ## Claude (MCP)
 

@@ -100,6 +100,9 @@ async function tick() {
   try {
     const r = await runDue(db);
     if (r.length) console.log(new Date().toISOString(), 'fetched', r);
+  } catch (e) {
+    // e.g. SQLITE_BUSY while the MCP process writes; try again next minute rather than crash.
+    console.error(new Date().toISOString(), 'scheduler error', e);
   } finally { running = false; }
 }
 setInterval(tick, 60_000).unref?.();
@@ -111,4 +114,15 @@ const token = process.env.ARSS_TOKEN;
 const loopback = ['127.0.0.1', 'localhost', '::1'].includes(host);
 if (!loopback && !token) console.warn('WARNING: listening beyond localhost with no ARSS_TOKEN; /mcp is disabled (the web UI and API are still open).');
 else mountMcp(app, db, token);
-app.listen(port, host, () => console.log(`aRSS running at http://${host}:${port}`));
+const server = app.listen(port, host, (err) => {
+  // Exit on e.g. EADDRINUSE so launchd's log says why, instead of a process that serves nothing.
+  if (err) { console.error(err.message); process.exit(1); }
+  console.log(new Date().toISOString(), `aRSS running at http://${host}:${port}`);
+});
+
+// launchd stops jobs with SIGTERM: close the database so the WAL is checkpointed.
+for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, () => {
+  server.close();
+  db.close();
+  process.exit(0);
+});
