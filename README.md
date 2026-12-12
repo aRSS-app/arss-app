@@ -83,7 +83,8 @@ See [APP.md](APP.md) for the HTTP endpoint, tokens, keeping the server running w
 - `src/mcp.js`, `src/mcp-http.js`, `src/mcp-tools.js` - MCP server (stdio and HTTP)
 - `public/` - the reader UI
 - `seed/` - example feeds
-- `site/` - the project landing page
+- `site/` - the project landing page, its promo video and release notes
+- `scripts/release-notes.js` - renders the landing page's release notes and feed
 
 ## Landing page
 
@@ -91,6 +92,14 @@ The landing page at [arss.app](https://arss.app) lives in `site/`. It is plain s
 
     npm run site          # preview locally with wrangler dev
     npm run deploy:site   # deploy to Cloudflare (asks you to log in the first time)
+
+### Release notes
+
+The landing page has release notes, also published as an RSS feed at <https://arss.app/releases.xml> (follow it in aRSS by typing `arss.app`). They update themselves: when a pull request is merged into `main`, [a GitHub Action](.github/workflows/release-notes.yml) adds a note to `site/releases.json`, renders it into `site/index.html` and `site/releases.xml`, commits that to `main` and deploys the page.
+
+The note is the **Release note** section of the PR description, so write one or two plain-English sentences there for people who use aRSS. Leave it empty and Claude writes one from the title and description (if the `ANTHROPIC_API_KEY` secret is set), or the PR title is used. To fix a note, edit `site/releases.json` and run `node scripts/release-notes.js`.
+
+Deploying from the Action needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Without them the notes are still committed and go live on the next `npm run deploy:site`.
 
 ## Ideas
 
@@ -108,7 +117,6 @@ The landing page at [arss.app](https://arss.app) lives in `site/`. It is plain s
 	* Configure default categories, taxonomy
 	* Location awareness?
 * Share / repost directly to your own site
-* Installable as a Progressive Web App, friendly to touch and desktop alike
 
 ## Questions
 

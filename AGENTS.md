@@ -47,7 +47,9 @@ scripts/service.sh  Installs/controls the launchd LaunchAgent (app.arss)
 public/index.html The whole UI: one file with inline CSS and vanilla JS
 public/sw.js      Service worker: caches the app shell for the home-screen app (never /api)
 public/manifest.webmanifest, public/icons/  Web app manifest and icons (from brand/arss-icon-square.svg)
-site/             Landing page for arss.app (separate from the app)
+site/             Landing page for arss.app (separate from the app), with video/ and releases.json
+scripts/release-notes.js  Renders site/releases.json into site/index.html and site/releases.xml
+.github/workflows/release-notes.yml  Adds a release note and deploys the site when a PR is merged
 brand/            Logo sources
 test/             node:test tests
 ```
@@ -99,6 +101,10 @@ There is no framework or build step. It uses small template-string render functi
 ## Landing page
 
 `site/` is a static page deployed to arss.app as a Cloudflare Worker with static assets (`wrangler.jsonc`, worker `arss-landing`). It has nothing to do with the self-hosted app. Because this repo has a Wrangler config, use `wrangler` (not the `cf` CLI) for it.
+
+The promo video in `site/video/` is the landscape cut rendered by the separate video project (`arss-youtube-2010.mp4`, with `-movflags +faststart` so it starts streaming at once).
+
+Release notes: `site/releases.json` is the record, newest first. Don't hand-edit the HTML between the `release-notes:start/end` markers in `site/index.html` or `site/releases.xml`; edit the JSON and run `node scripts/release-notes.js`. The release-notes workflow does this on every merged PR, taking the note from the PR's "## Release note" section (see `.github/pull_request_template.md`), else a Claude summary, else the title. Keep notes in plain British English for readers, not developers.
 
 ## Conventions
 

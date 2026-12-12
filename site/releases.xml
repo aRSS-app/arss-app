@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>aRSS release notes</title>
+    <link>https://arss.app/#releases</link>
+    <atom:link href="https://arss.app/releases.xml" rel="self" type="application/rss+xml"/>
+    <description>What's new in aRSS, the self-hosted RSS reader with a social-style timeline.</description>
+    <language>en-gb</language>
+    <image><url>https://arss.app/img/arss-icon.png</url><title>aRSS release notes</title><link>https://arss.app/</link></image>
+    <lastBuildDate>Fri, 11 Dec 2026 23:03:24 GMT</lastBuildDate>
+    <item>
+      <title>Mark posts read as you scroll, and hide read posts</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/6</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/6</guid>
+      <pubDate>Fri, 11 Dec 2026 23:03:24 GMT</pubDate>
+      <description>Posts now mark themselves read as they scroll up under the header, when you open them, or when you reach the end of the list. Unread posts show a blue dot and read ones a double tick, which you can tap to undo. Read posts drop out of the timeline next time it loads, unless you tick Show read.</description>
+    </item>
+    <item>
+      <title>Add aRSS to your iPhone home screen, and keep it running on a Mac</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/5</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/5</guid>
+      <pubDate>Fri, 11 Dec 2026 22:09:14 GMT</pubDate>
+      <description>aRSS can now be added to your phone&#39;s home screen, where it opens full screen like an app. On a Mac, one command installs the server as a background service that starts when you log in and restarts itself if it stops.</description>
+    </item>
+    <item>
+      <title>Like posts, with new Liked and Following pages</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/4</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/4</guid>
+      <pubDate>Sat, 21 Nov 2026 17:06:47 GMT</pubDate>
+      <description>Tap the heart on any post to keep it on the new Liked page, where it stays even if you later unfollow that feed. The feeds you follow now have their own Following page, with their schedule, Refresh, Mark read and Unfollow in one place.</description>
+    </item>
+    <item>
+      <title>Follow a site by its address</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/3</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/3</guid>
+      <pubDate>Fri, 20 Nov 2026 13:34:57 GMT</pubDate>
+      <description>You no longer need to hunt for a feed URL. Type a site&#39;s address, such as example.com, and aRSS finds its feed for you. Following the same feed twice now gives a clear message.</description>
+    </item>
+    <item>
+      <title>See when new posts arrive</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/1</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/1</guid>
+      <pubDate>Wed, 11 Nov 2026 17:06:03 GMT</pubDate>
+      <description>aRSS checks for new posts every minute and shows a &quot;Show new posts&quot; button instead of moving the timeline while you read. The browser tab shows how many are waiting.</description>
+    </item>
+    <item>
+      <title>Open source under the MIT licence</title>
+      <link>https://github.com/aRSS-app/arss-web/pull/9</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-web/pull/9</guid>
+      <pubDate>Wed, 11 Nov 2026 15:11:37 GMT</pubDate>
+      <description>aRSS is now formally open source under the MIT licence, so anyone can use, change and share it.</description>
+    </item>
+    <item>
+      <title>The first aRSS reader</title>
+      <link>https://github.com/aRSS-app/arss-web/pull/8</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-web/pull/8</guid>
+      <pubDate>Wed, 11 Nov 2026 15:09:33 GMT</pubDate>
+      <description>The first working version: a self-hosted reader with its own fetch schedule for each feed, a social-style timeline and an MCP service so your AI agent can search what you&#39;ve read.</description>
+    </item>
+  </channel>
+</rss>

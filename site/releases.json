@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Mark posts read as you scroll, and hide read posts",
+    "summary": "Posts now mark themselves read as they scroll up under the header, when you open them, or when you reach the end of the list. Unread posts show a blue dot and read ones a double tick, which you can tap to undo. Read posts drop out of the timeline next time it loads, unless you tick Show read.",
+    "date": "2026-12-11T23:03:24Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/6",
+    "number": 6,
+    "commit": "3c15c69"
+  },
+  {
+    "title": "Add aRSS to your iPhone home screen, and keep it running on a Mac",
+    "summary": "aRSS can now be added to your phone's home screen, where it opens full screen like an app. On a Mac, one command installs the server as a background service that starts when you log in and restarts itself if it stops.",
+    "date": "2026-12-11T22:09:14Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/5",
+    "number": 5,
+    "commit": "350274e"
+  },
+  {
+    "title": "Like posts, with new Liked and Following pages",
+    "summary": "Tap the heart on any post to keep it on the new Liked page, where it stays even if you later unfollow that feed. The feeds you follow now have their own Following page, with their schedule, Refresh, Mark read and Unfollow in one place.",
+    "date": "2026-11-21T17:06:47Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/4",
+    "number": 4,
+    "commit": "35a7a32"
+  },
+  {
+    "title": "Follow a site by its address",
+    "summary": "You no longer need to hunt for a feed URL. Type a site's address, such as example.com, and aRSS finds its feed for you. Following the same feed twice now gives a clear message.",
+    "date": "2026-11-20T13:34:57Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/3",
+    "number": 3,
+    "commit": "615eed3"
+  },
+  {
+    "title": "See when new posts arrive",
+    "summary": "aRSS checks for new posts every minute and shows a \"Show new posts\" button instead of moving the timeline while you read. The browser tab shows how many are waiting.",
+    "date": "2026-11-11T17:06:03Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/1",
+    "number": 1,
+    "commit": "977639c"
+  },
+  {
+    "title": "Open source under the MIT licence",
+    "summary": "aRSS is now formally open source under the MIT licence, so anyone can use, change and share it.",
+    "date": "2026-11-11T15:11:37Z",
+    "url": "https://github.com/aRSS-app/arss-web/pull/9",
+    "number": 9
+  },
+  {
+    "title": "The first aRSS reader",
+    "summary": "The first working version: a self-hosted reader with its own fetch schedule for each feed, a social-style timeline and an MCP service so your AI agent can search what you've read.",
+    "date": "2026-11-11T15:09:33Z",
+    "url": "https://github.com/aRSS-app/arss-web/pull/8",
+    "number": 8
+  }
+]
