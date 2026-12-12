@@ -11,6 +11,8 @@ test('takes the note from a Release note section, ignoring comments and later he
   assert.equal(noteFromBody('## Release note\n<!-- hint -->\n'), '');
   assert.equal(noteFromBody('## Release note\nnone'), '');
   assert.equal(noteFromBody(null), '');
+  assert.equal(noteFromBody('## Release note\nNew video.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)'), 'New video.');
+  assert.equal(noteFromBody('## Release note\nNew video.\n\n---\nFooter'), 'New video.');
 });
 
 test('renders escaped HTML with a UTC timestamp and PR and commit links', () => {
