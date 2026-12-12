@@ -1,0 +1,61 @@
+# When a pull request is merged into main, add a plain-English note about it to the landing
+# page's release notes (site/releases.json, rendered into site/index.html and site/releases.xml),
+# commit that to main and deploy the landing page.
+#
+# Optional repository secrets:
+#   ANTHROPIC_API_KEY       Claude writes the note when the PR has no "## Release note" section
+#   CLOUDFLARE_API_TOKEN    with CLOUDFLARE_ACCOUNT_ID, deploys arss.app after each update
+#   CLOUDFLARE_ACCOUNT_ID
+name: Release notes
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch: # re-render and redeploy without adding a note
+
+concurrency:
+  group: release-notes
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release-notes:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Only the release-notes script needs the SDK, so it isn't an app dependency.
+      - name: Install the Claude SDK
+        if: env.ANTHROPIC_API_KEY != ''
+        run: npm install --no-save --no-package-lock @anthropic-ai/sdk
+
+      - name: Write the release note
+        run: node scripts/release-notes.js ${{ github.event_name == 'pull_request' && '"$GITHUB_EVENT_PATH"' || '' }}
+
+      - name: Commit to main
+        run: |
+          git add site/releases.json site/releases.xml site/index.html
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Release notes for #${{ github.event.pull_request.number || 'manual run' }}"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Deploy arss.app
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: npx --yes wrangler@4 deploy
