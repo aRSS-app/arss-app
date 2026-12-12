@@ -21,7 +21,8 @@ const repoOf = (url) => url.replace(/\/pull\/\d+$/, '');
 // The text under a "Release note(s)" heading, up to the next heading.
 export function noteFromBody(body = '') {
   const m = String(body || '').replace(/<!--[\s\S]*?-->/g, '').match(/^#{1,4}\s*release notes?\s*$([\s\S]*?)(?=^#{1,4}\s|$(?![\s\S]))/im);
-  const text = m?.[1].trim().replace(/\s*\n\s*/g, ' ');
+  // Stop at a horizontal rule or a trailing sign-off such as "🤖 Generated with …".
+  const text = m?.[1].split(/^\s*(?:-{3,}|\*{3,}|_{3,}|🤖.*)\s*$/m)[0].trim().replace(/\s*\n\s*/g, ' ');
   return text && !/^(n\/?a|none|-)$/i.test(text) ? text : '';
 }
 

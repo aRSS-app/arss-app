@@ -1,7 +1,7 @@
 [
   {
     "title": "Refresh the landing page with the promo video and self-updating release notes",
-    "summary": "The aRSS website has a new 30-second video showing the app, up-to-date feature descriptions and these release notes, which you can follow in aRSS by typing arss.app into Following. 🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+    "summary": "The aRSS website has a new 30-second video showing the app, up-to-date feature descriptions and these release notes, which you can follow in aRSS by typing arss.app into Following.",
     "date": "2026-12-12T09:23:45Z",
     "url": "https://github.com/aRSS-app/arss-app/pull/7",
     "number": 7,
