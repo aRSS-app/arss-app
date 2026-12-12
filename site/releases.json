@@ -1,5 +1,13 @@
 [
   {
+    "title": "Refresh the landing page with the promo video and self-updating release notes",
+    "summary": "The aRSS website has a new 30-second video showing the app, up-to-date feature descriptions and these release notes, which you can follow in aRSS by typing arss.app into Following. 🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+    "date": "2026-12-12T09:23:45Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/7",
+    "number": 7,
+    "commit": "2a0e2ad"
+  },
+  {
     "title": "Mark posts read as you scroll, and hide read posts",
     "summary": "Posts now mark themselves read as they scroll up under the header, when you open them, or when you reach the end of the list. Unread posts show a blue dot and read ones a double tick, which you can tap to undo. Read posts drop out of the timeline next time it loads, unless you tick Show read.",
     "date": "2026-12-11T23:03:24Z",
