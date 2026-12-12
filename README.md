@@ -12,9 +12,15 @@ It's an open source project, built by a community of people who will be using it
 
 ## The story so far
 
-aRSS was conceived back in 2018, as Twitter was taking another turn for the worse. It was inspired by [Aral Balkan](https://ar.al/)'s [blog to revive Really Simple Syndication (RSS)](https://ar.al/2018/06/29/reclaiming-rss/) and followed up on some similar thoughts by [Si](https://sijobling.com/) from around the same time.
+Hi, I'm [Si](https://sijobling.com/). In the mid-noughties I was one of the many excited nerds banging the drum for web standards, with my first WordPress blog. Keeping up with what everyone else was building meant living in Google Reader. Then along came the early Twitter crowd (back when it was still "twttr"), where I spent hours every day as `@Si`, following and discussing the latest developments with fellow enthusiasts.
 
-Like many side projects, it lost traction and motivation. Thanks to agentic (vibe) coding, it has received a new lease of life.
+But Google shut Reader down in 2013, and the Twitter community slowly fell apart, finishing the job when it became X. We've never found anywhere to carry on that conversation since. Mastodon tried, Bluesky had another go and even Threads showed some potential, but plenty of the OGs gave up on social platforms altogether and went back to their blogs.
+
+That's where aRSS comes in. I first had the idea in 2018, as Twitter was taking another turn for the worse: a reader that brings back the simplicity of the timeline, built on something most of us already have, which is an RSS feed on our blog. No surveillance capitalism, no anti-social algorithms, and nobody hijacking the feed.
+
+Like many side projects, it lost momentum. Thanks to agentic (vibe) coding, it has a new lease of life. And with ActivityPub, federated communities and the rest of the open web's standards to build on, I reckon there's real potential to make it our new home.
+
+It was inspired by [Aral Balkan](https://ar.al/)'s [Reclaiming RSS](https://ar.al/2018/06/29/reclaiming-rss/), and it's built in the open by the people who use it. Ideas, issues and pull requests are all welcome.
 
 ## Why RSS?
 
