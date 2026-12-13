@@ -100,14 +100,20 @@
   .post p { margin:6px 0 0; overflow-wrap:anywhere; }
   .post .media { display:block; margin-top:12px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--hover); }
   .post .media img { display:block; width:100%; max-height:420px; object-fit:cover; }
-  .post .foot { display:flex; align-items:center; gap:14px; margin-top:10px; color:var(--muted); font-size:13px; }
+  .post .foot { position:relative; display:flex; align-items:center; gap:14px; margin-top:10px; color:var(--muted); font-size:13px; }
   .post .foot a:hover { color:var(--accent); }
-  .like { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; margin:-8px -6px -8px -8px; border:0; border-radius:50%; background:transparent; color:var(--muted); }
-  .like svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; }
+  .like, .share { display:inline-flex; align-items:center; justify-content:center; flex:none; width:34px; height:34px; margin:-8px -6px; border:0; border-radius:50%; background:transparent; color:var(--muted); }
+  .like svg, .share svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .like { margin-left:-8px; }
   .like:hover { color:var(--like); background:color-mix(in srgb, var(--like) 12%, transparent); }
   .like[aria-pressed=true] { color:var(--like); }
   .like[aria-pressed=true] svg { fill:currentColor; }
   .like.pop svg { animation:pop .3s ease-out; }
+  .share:hover { color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); }
+  /* A bubble beside the button you tapped, e.g. "Link copied". Tooltips never show on touchscreens. */
+  #toast { position:absolute; top:50%; transform:translateY(-50%); z-index:5; padding:6px 12px; border-radius:14px; background:var(--fg); color:var(--bg); font-size:13px; line-height:1.3; overflow-wrap:anywhere; box-shadow:0 6px 18px -6px rgba(0, 0, 0, .45); animation:toastIn .15s ease-out; }
+  #toast::before { content:''; position:absolute; left:-4px; top:50%; width:8px; height:8px; background:inherit; transform:translateY(-50%) rotate(45deg); }
+  @keyframes toastIn { from { opacity:0; margin-left:-6px; } }
   @keyframes pop { 50% { transform:scale(1.3); } }
   /* Read state, like a messaging app: a blue dot while unread, a double tick once read. Tap to switch. */
   .seen { display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; margin:-8px -6px; border:0; border-radius:50%; background:transparent; color:var(--accent); }
@@ -174,6 +180,7 @@
   <div id="items"></div>
   <div class="end" id="end"></div>
 </main>
+<div id="toast" role="status" hidden></div>
 </div>
 <script>
 const $ = (s) => document.querySelector(s);
@@ -191,6 +198,7 @@ const POLL_MS = 60_000, NEW_MAX = 100;
 // `cursor` is the sort time and id of the last post shown, for "Show older posts".
 let feeds = [], view = 'home', current = null, shown = 0, latest = 0, cursor = null;
 const TICKS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12.5l4.5 4.5 9-10M11 16.5l.5.5 9-10"/></svg>';
+const SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>';
 const seenTitle = (read) => read ? 'Read. Tap to mark as unread' : 'Unread. Tap to mark as read';
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.6C1.5 7.6 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.5 3.1 4.3 6.4-1.8 5-9.3 9.6-9.3 9.6z"/></svg>';
 const timeline = () => view === 'home' || view === 'feed';
@@ -276,7 +284,7 @@ const post = (i) => {
         <h2><a href="${esc(link)}" target="_blank" rel="noopener">${esc(i.title || '(untitled)')}</a></h2>
         ${text ? `<p>${esc(text)}</p>` : ''}
         ${safe(i.image) ? `<a class="media" href="${esc(link)}" target="_blank" rel="noopener"><img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ''}
-        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button>${i.id != null ? `<button class="seen" aria-pressed="${!!i.read}" aria-label="Read" title="${seenTitle(i.read)}">${TICKS}</button>` : ''}${i.author ? `<span>${esc(i.author)}</span>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">View on ${esc(host(link) || site)} ↗</a></div>
+        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button>${link ? `<button class="share" aria-label="Share" title="Share">${SHARE}</button>` : ''}${i.id != null ? `<button class="seen" aria-pressed="${!!i.read}" aria-label="Read" title="${seenTitle(i.read)}">${TICKS}</button>` : ''}${i.author ? `<span>${esc(i.author)}</span>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">View on ${esc(host(link) || site)} ↗</a></div>
       </div>
     </article>`;
 };
@@ -456,10 +464,44 @@ async function toggleLike(btn) {
   catch (err) { btn.setAttribute('aria-pressed', !on); alert(err.message); }
 }
 
+// One bubble, moved into whichever post's footer was tapped. Kept in a variable because
+// re-rendering the timeline can take it out of the page.
+const toastEl = $('#toast');
+let toastTimer;
+function toast(btn, msg, ms = 2500) {
+  const foot = btn.parentElement, left = btn.offsetLeft + btn.offsetWidth + 6;
+  Object.assign(toastEl.style, { left: left + 'px', maxWidth: foot.clientWidth - left + 'px' });
+  foot.append(toastEl);
+  toastEl.textContent = msg; toastEl.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, ms);
+}
+// navigator.clipboard only exists on HTTPS or localhost, so over plain HTTP use the old textarea trick.
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const ta = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+  ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.append(ta); ta.select();
+  try { return document.execCommand('copy'); } catch { return false; } finally { ta.remove(); }
+}
+// The device's own share sheet, so you pick the app (Messages, Mastodon, your blog's app…).
+// Browsers without one (Firefox, embedded browsers, plain HTTP on the network) copy the link instead.
+async function share(btn) {
+  const link = btn.closest('article').querySelector('h2 a');
+  const data = { title: link.textContent, url: link.href };
+  if (navigator.share) {
+    try { return await navigator.share(data); }
+    catch (err) { if (err.name === 'AbortError') return; } // closed the sheet
+  }
+  if (await copy(data.url)) toast(btn, 'Link copied');
+  else toast(btn, data.url, 8000); // can't copy: show it so it can be copied by hand
+}
+
 $('#items').onclick = async (e) => {
   if (await profileAction(e.target)) return;
   const like = e.target.closest('.like');
   if (like) return toggleLike(like);
+  const sh = e.target.closest('.share');
+  if (sh) return share(sh);
   const a = e.target.closest('article');
   if (e.target.closest('.seen')) return setRead(a, !a.classList.contains('read'));
   const feed = e.target.closest('[data-feed]');

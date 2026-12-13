@@ -37,6 +37,7 @@ This gives us a chance to tap into data structures that already exist, where peo
 - A profile page for each feed you follow, plus search
 - Posts mark themselves read as you scroll past or open them, with a tick like a messaging app. Read posts are hidden unless you tick Show read
 - Like posts with a heart to find them again on the Liked page, even after you unfollow the feed
+- Share a post through your device's share sheet and choose where it goes. Where there isn't one, the link is copied instead
 - A fetch schedule per feed (hourly, daily, weekly or custom minutes)
 - Add it to your phone's home screen and it opens full screen like an app (see [APP.md](APP.md#on-your-iphone))
 - An [MCP](https://modelcontextprotocol.io/) service, so your agent of choice can search your feeds and find content you read and have since forgotten
