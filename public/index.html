@@ -125,11 +125,9 @@
   .post.read .seen svg { display:block; }
   .post.read h2 { font-weight:700; color:color-mix(in srgb, var(--fg) 72%, var(--bg)); }
   .end { padding:28px 16px calc(60px + env(safe-area-inset-bottom)); text-align:center; color:var(--muted); }
-  /* "New posts" pill: floats under the bar until clicked, so the timeline never moves on its own. */
-  /* Also holds the "update available" pill, stacked above it. */
-  #fresh { position:absolute; top:100%; left:0; right:0; height:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
-  #fresh button { flex:none; height:36px; padding:0 18px; font-size:14px; box-shadow:0 6px 18px -6px rgba(0, 0, 0, .45); }
-  #fresh button:first-child { margin-top:10px; }
+  /* "Update" and "new posts" pills: float under the bar until clicked, so the timeline never moves on its own. */
+  #fresh { position:absolute; top:100%; left:0; right:0; height:0; display:flex; flex-direction:column; align-items:center; }
+  #fresh button { flex:none; height:36px; margin-top:10px; padding:0 18px; font-size:14px; box-shadow:0 6px 18px -6px rgba(0, 0, 0, .45); }
 
   @media (max-width:880px) {
     .shell { grid-template-columns:minmax(0, 600px); }

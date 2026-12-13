@@ -7,8 +7,7 @@ import { appPage } from './page.js';
 const db = openDb();
 const app = express();
 app.use(express.json());
-// The page itself goes out with its version stamped in, and every API answer says which version the
-// server has, so an open copy notices an update on its next request and offers to reload.
+// Stamp the page's version in, and send it with every API answer so a stale copy can offer a reload.
 const page = appPage(new URL('../public/index.html', import.meta.url).pathname);
 app.get(['/', '/index.html'], (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(page().html));
 app.use('/api', (req, res, next) => { res.set('X-aRSS-Version', page().version); next(); });

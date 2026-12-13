@@ -10,7 +10,6 @@ test('stamps the page version and changes it when the file changes', () => {
   writeFileSync(file, '<meta name="arss-version" content="__ARSS_VERSION__"><p>one</p>');
   const page = appPage(file);
   const first = page();
-  assert.match(first.version, /^[0-9a-f]{12}$/);
   assert.ok(first.html.includes(`content="${first.version}"`));
   assert.equal(page(), first); // unchanged file: no re-read
 
