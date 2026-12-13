@@ -108,6 +108,10 @@
   .like[aria-pressed=true] { color:var(--like); }
   .like[aria-pressed=true] svg { fill:currentColor; }
   .like.pop svg { animation:pop .3s ease-out; }
+  .share { display:inline-flex; align-items:center; justify-content:center; flex:none; width:34px; height:34px; margin:-8px -6px; border:0; border-radius:50%; background:transparent; color:var(--muted); }
+  .share svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .share:hover { color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); }
+  .share.done { color:var(--accent); }
   @keyframes pop { 50% { transform:scale(1.3); } }
   /* Read state, like a messaging app: a blue dot while unread, a double tick once read. Tap to switch. */
   .seen { display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; margin:-8px -6px; border:0; border-radius:50%; background:transparent; color:var(--accent); }
@@ -191,6 +195,7 @@ const POLL_MS = 60_000, NEW_MAX = 100;
 // `cursor` is the sort time and id of the last post shown, for "Show older posts".
 let feeds = [], view = 'home', current = null, shown = 0, latest = 0, cursor = null;
 const TICKS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12.5l4.5 4.5 9-10M11 16.5l.5.5 9-10"/></svg>';
+const SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>';
 const seenTitle = (read) => read ? 'Read. Tap to mark as unread' : 'Unread. Tap to mark as read';
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.6C1.5 7.6 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.5 3.1 4.3 6.4-1.8 5-9.3 9.6-9.3 9.6z"/></svg>';
 const timeline = () => view === 'home' || view === 'feed';
@@ -276,7 +281,7 @@ const post = (i) => {
         <h2><a href="${esc(link)}" target="_blank" rel="noopener">${esc(i.title || '(untitled)')}</a></h2>
         ${text ? `<p>${esc(text)}</p>` : ''}
         ${safe(i.image) ? `<a class="media" href="${esc(link)}" target="_blank" rel="noopener"><img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ''}
-        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button>${i.id != null ? `<button class="seen" aria-pressed="${!!i.read}" aria-label="Read" title="${seenTitle(i.read)}">${TICKS}</button>` : ''}${i.author ? `<span>${esc(i.author)}</span>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">View on ${esc(host(link) || site)} ↗</a></div>
+        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button>${link ? `<button class="share" aria-label="Share" title="Share">${SHARE}</button>` : ''}${i.id != null ? `<button class="seen" aria-pressed="${!!i.read}" aria-label="Read" title="${seenTitle(i.read)}">${TICKS}</button>` : ''}${i.author ? `<span>${esc(i.author)}</span>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">View on ${esc(host(link) || site)} ↗</a></div>
       </div>
     </article>`;
 };
@@ -456,10 +461,27 @@ async function toggleLike(btn) {
   catch (err) { btn.setAttribute('aria-pressed', !on); alert(err.message); }
 }
 
+// The device's own share sheet, so you pick the app (Messages, Mastodon, your blog's app…).
+// Browsers without it (most desktops, or plain HTTP on the network) copy the link instead.
+async function share(btn) {
+  const link = btn.closest('article').querySelector('h2 a');
+  const data = { title: link.textContent, url: link.href };
+  if (navigator.share) {
+    try { return await navigator.share(data); }
+    catch (err) { if (err.name === 'AbortError') return; } // closed the sheet
+  }
+  try { await navigator.clipboard.writeText(data.url); }
+  catch { return prompt('Copy this link', data.url); }
+  btn.classList.add('done'); btn.title = 'Link copied';
+  setTimeout(() => { btn.classList.remove('done'); btn.title = 'Share'; }, 2000);
+}
+
 $('#items').onclick = async (e) => {
   if (await profileAction(e.target)) return;
   const like = e.target.closest('.like');
   if (like) return toggleLike(like);
+  const sh = e.target.closest('.share');
+  if (sh) return share(sh);
   const a = e.target.closest('article');
   if (e.target.closest('.seen')) return setRead(a, !a.classList.contains('read'));
   const feed = e.target.closest('[data-feed]');
