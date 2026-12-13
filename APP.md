@@ -49,6 +49,8 @@ aRSS installs as a home-screen app that opens full screen, with no Safari bars. 
 
 The app keeps its own page cached, so it still opens when the server can't be reached and tells you so. Posts are never cached: they always come live from the server. The cache needs HTTPS, which is one reason to use `tailscale serve` instead of a plain `http://` address.
 
+iOS often resumes the app where you left it instead of loading it again, so after you update aRSS the app may still be running the old version. It checks with the server every minute and whenever you switch back to it, and shows **New version of aRSS. Tap to update** when there's a newer one.
+
 ## Claude (MCP)
 
 ### HTTP (remote clients, e.g. Claude on the web or phone)

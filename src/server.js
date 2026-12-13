@@ -2,10 +2,15 @@ import express from 'express';
 import { openDb, listFeeds, listItems, listLikes, likeItem, unlikeItem, unlike, markRead, parseInterval } from './db.js';
 import { fetchFeed, resolveFeedUrl, runDue } from './fetcher.js';
 import { mountMcp } from './mcp-http.js';
+import { appPage } from './page.js';
 
 const db = openDb();
 const app = express();
 app.use(express.json());
+// Stamp the page's version in, and send it with every API answer so a stale copy can offer a reload.
+const page = appPage(new URL('../public/index.html', import.meta.url).pathname);
+app.get(['/', '/index.html'], (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(page().html));
+app.use('/api', (req, res, next) => { res.set('X-aRSS-Version', page().version); next(); });
 app.use(express.static(new URL('../public', import.meta.url).pathname));
 
 const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => res.status(400).json({ error: e.message }));
