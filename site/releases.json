@@ -1,5 +1,13 @@
 [
   {
+    "title": "Offer to reload the app when the server has a newer version",
+    "summary": "When aRSS is updated, the app on your phone now notices and offers a \"Tap to update\" button, so you're never stuck on an old version.",
+    "date": "2026-12-13T17:25:34Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/10",
+    "number": 10,
+    "commit": "2af04ba"
+  },
+  {
     "title": "Share posts with the device's share sheet",
     "summary": "You can now share a post from your timeline. The new share button opens your device's share sheet so you can choose where it goes. Where there isn't one, it copies the link and confirms it right beside the button.",
     "date": "2026-12-13T16:16:12Z",
