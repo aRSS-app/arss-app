@@ -2,10 +2,16 @@ import express from 'express';
 import { openDb, listFeeds, listItems, listLikes, likeItem, unlikeItem, unlike, markRead, parseInterval } from './db.js';
 import { fetchFeed, resolveFeedUrl, runDue } from './fetcher.js';
 import { mountMcp } from './mcp-http.js';
+import { appPage } from './page.js';
 
 const db = openDb();
 const app = express();
 app.use(express.json());
+// The page itself goes out with its version stamped in, and every API answer says which version the
+// server has, so an open copy notices an update on its next request and offers to reload.
+const page = appPage(new URL('../public/index.html', import.meta.url).pathname);
+app.get(['/', '/index.html'], (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(page().html));
+app.use('/api', (req, res, next) => { res.set('X-aRSS-Version', page().version); next(); });
 app.use(express.static(new URL('../public', import.meta.url).pathname));
 
 const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => res.status(400).json({ error: e.message }));

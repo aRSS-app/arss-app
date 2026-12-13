@@ -37,6 +37,7 @@ All set with environment variables; there is no config file.
 
 ```
 src/server.js     Express app: static UI, /api routes, once-a-minute scheduler, mounts /mcp
+src/page.js       Serves index.html with its version (a hash of the file) stamped into a meta tag
 src/db.js         Opens SQLite, creates and migrates the schema, query helpers
 src/fetcher.js    Fetching and parsing feeds, feed discovery from a site URL, favicons, images
 src/mcp-tools.js  MCP tool definitions (list_feeds, get_items, get_item, mark_read)
@@ -90,6 +91,7 @@ There is no framework or build step. It uses small template-string render functi
 - Posts: the heart button calls `toggleLike()`. On the Liked page, unliking removes the post from the list.
 - Read state: a post is marked read when it scrolls up under the header, when you tap it or open its link, or when you scroll to the end of the list. `setRead()` updates it in place (blue dot → double tick, which can be tapped to undo) and `flushRead()` sends batches, with `sendBeacon` when the page is hidden. Posts never disappear while you're looking; read ones drop out on the next load unless "Show read" (saved in localStorage) is ticked. Searches include read posts. Timelines page with `before`, not `offset`, because the unread-only list shrinks as you read.
 - A "new posts" pill polls every 60s and never moves the timeline by itself. Only Home and feed pages show the pill.
+- Updates: every `/api` response carries an `X-aRSS-Version` header (the hash of `public/index.html`). If it differs from the page's own `<meta name="arss-version">`, an "update" pill appears and tapping it reloads. This matters on iOS, which resumes a suspended home-screen app without reloading it. Don't remove the `__ARSS_VERSION__` placeholder.
 - Always escape user and feed content with `esc()`, and pass URLs through `safe()` (http/https only). Feed content is untrusted.
 - Installable as a home-screen app (manifest, apple-touch-icon, safe-area padding). `sw.js` is network first, so UI changes show up without bumping anything; bump `CACHE` only if you change its `SHELL` list. Form fields are 16px on narrow screens so iOS doesn't zoom in when you tap them.
 - Theming uses CSS variables on `:root`, with dark mode via `prefers-color-scheme`. Elements that use `display:grid/flex` still hide correctly thanks to the global `[hidden]` rule.

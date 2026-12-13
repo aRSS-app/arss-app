@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="aRSS">
+<meta name="arss-version" content="__ARSS_VERSION__">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161b" media="(prefers-color-scheme: dark)">
@@ -125,9 +126,10 @@
   .post.read h2 { font-weight:700; color:color-mix(in srgb, var(--fg) 72%, var(--bg)); }
   .end { padding:28px 16px calc(60px + env(safe-area-inset-bottom)); text-align:center; color:var(--muted); }
   /* "New posts" pill: floats under the bar until clicked, so the timeline never moves on its own. */
-  #fresh { position:absolute; top:100%; left:0; right:0; height:0; display:flex; justify-content:center; }
-  #fresh button { height:36px; margin-top:10px; padding:0 18px; font-size:14px; box-shadow:0 6px 18px -6px rgba(0, 0, 0, .45); }
-  #fresh[hidden] { display:none; }
+  /* Also holds the "update available" pill, stacked above it. */
+  #fresh { position:absolute; top:100%; left:0; right:0; height:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  #fresh button { flex:none; height:36px; padding:0 18px; font-size:14px; box-shadow:0 6px 18px -6px rgba(0, 0, 0, .45); }
+  #fresh button:first-child { margin-top:10px; }
 
   @media (max-width:880px) {
     .shell { grid-template-columns:minmax(0, 600px); }
@@ -163,7 +165,7 @@
       <button class="ghost" id="refresh">Refresh</button>
     </div>
     <div class="row" id="searchRow"><input type="search" id="q" placeholder="Search posts"></div>
-    <div id="fresh" hidden><button class="pill" id="freshBtn"></button></div>
+    <div id="fresh"><button class="pill" id="updateBtn" hidden>New version of aRSS. Tap to update</button><button class="pill" id="freshBtn" hidden></button></div>
   </div>
   <form class="add" id="add" hidden>
     <input name="url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Follow a site or feed URL" required>
@@ -185,8 +187,13 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+// The version this copy of the page was served as. The server sends its own with every API answer;
+// if they differ (iOS resumed an old copy, or the server was updated), offer a reload.
+const VERSION = $('meta[name=arss-version]').content;
 const api = async (path, opts = {}) => {
   const r = await fetch('/api' + path, { headers: { 'Content-Type': 'application/json' }, ...opts, body: opts.body && JSON.stringify(opts.body) });
+  const v = r.headers.get('X-aRSS-Version');
+  if (v && v !== VERSION) $('#updateBtn').hidden = false;
   if (r.status === 204) return;
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.statusText);
@@ -368,7 +375,7 @@ new IntersectionObserver(([e]) => {
 const count = (n) => n >= NEW_MAX ? NEW_MAX + '+' : n;
 function showFresh(all, here) {
   document.title = all ? `(${count(all)}) aRSS` : 'aRSS';
-  $('#fresh').hidden = !here;
+  $('#freshBtn').hidden = !here;
   $('#freshBtn').textContent = `Show ${count(here)} new post${here === 1 ? '' : 's'}`;
 }
 async function checkFresh() {
@@ -518,6 +525,7 @@ $('#refresh').onclick = async (e) => { e.target.disabled = true; try { await api
 $('#showRead').onchange = (e) => { try { localStorage.setItem('arss.showRead', e.target.checked ? '1' : ''); } catch {} loadItems(); };
 try { $('#showRead').checked = !!localStorage.getItem('arss.showRead'); } catch {}
 $('#freshBtn').onclick = () => { window.scrollTo(0, 0); reload(); };
+$('#updateBtn').onclick = async () => { await flushRead(); location.reload(); };
 setInterval(checkFresh, POLL_MS);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushRead(true); else checkFresh(); });
 let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(() => loadItems(), 250); };
