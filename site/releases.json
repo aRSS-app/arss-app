@@ -1,5 +1,13 @@
 [
   {
+    "title": "Sharper featured images: pick the widest, show small ones as thumbnails",
+    "summary": "Pictures in your timeline are much sharper. aRSS now picks the largest version of each image a feed offers, and shows small images as a neat thumbnail beside the post rather than stretching them until they're blurry.",
+    "date": "2026-12-14T20:23:05Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/11",
+    "number": 11,
+    "commit": "f2d3d47"
+  },
+  {
     "title": "Offer to reload the app when the server has a newer version",
     "summary": "When aRSS is updated, the app on your phone now notices and offers a \"Tap to update\" button, so you're never stuck on an old version.",
     "date": "2026-12-13T17:25:34Z",

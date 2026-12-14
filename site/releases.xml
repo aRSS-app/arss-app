@@ -7,7 +7,14 @@
     <description>What's new in aRSS, the self-hosted RSS reader with a social-style timeline.</description>
     <language>en-gb</language>
     <image><url>https://arss.app/img/arss-icon.png</url><title>aRSS release notes</title><link>https://arss.app/</link></image>
-    <lastBuildDate>Sun, 13 Dec 2026 17:25:34 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 14 Dec 2026 20:23:05 GMT</lastBuildDate>
+    <item>
+      <title>Sharper featured images: pick the widest, show small ones as thumbnails</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/11</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/11</guid>
+      <pubDate>Mon, 14 Dec 2026 20:23:05 GMT</pubDate>
+      <description>Pictures in your timeline are much sharper. aRSS now picks the largest version of each image a feed offers, and shows small images as a neat thumbnail beside the post rather than stretching them until they&#39;re blurry.</description>
+    </item>
     <item>
       <title>Offer to reload the app when the server has a newer version</title>
       <link>https://github.com/aRSS-app/arss-app/pull/10</link>
