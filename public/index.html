@@ -101,6 +101,10 @@
   .post p { margin:6px 0 0; overflow-wrap:anywhere; }
   .post .media { display:block; margin-top:12px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--hover); }
   .post .media img { display:block; width:100%; max-height:420px; object-fit:cover; }
+  /* An image too small to fill the column sits beside the title as a square thumbnail instead of being stretched. */
+  .post .media.thumb { float:right; width:88px; height:88px; margin:4px 0 4px 12px; border-radius:12px; }
+  .post .media.thumb img { height:100%; }
+  .post .foot { clear:both; }
   .post .foot { position:relative; display:flex; align-items:center; gap:14px; margin-top:10px; color:var(--muted); font-size:13px; }
   .post .foot a:hover { color:var(--accent); }
   .like, .share { display:inline-flex; align-items:center; justify-content:center; flex:none; width:34px; height:34px; margin:-8px -6px; border:0; border-radius:50%; background:transparent; color:var(--muted); }
@@ -138,6 +142,7 @@
     form.add { grid-template-columns:minmax(0, 1fr) auto; }
     form.add input[name=url] { grid-column:1 / -1; }
     .post h2 { font-size:19px; }
+    .post .media.thumb { width:72px; height:72px; }
     /* iOS zooms into any field smaller than 16px when it's tapped. */
     input, select { font-size:16px !important; }
   }
@@ -411,6 +416,16 @@ function route() {
   return reload().catch(() => { $('#end').textContent = "Can't reach your aRSS server. Check your connection, then tap Refresh."; });
 }
 const show = (id) => { location.hash = id ? `feed/${id}` : ''; };
+
+// A featured image narrower than this would look blurry stretched across the post, so it becomes a thumbnail.
+const THUMB_BELOW = 400;
+document.addEventListener('load', (e) => {
+  const img = e.target;
+  const media = img.tagName === 'IMG' && img.parentElement?.classList.contains('media') && img.parentElement;
+  if (!media || img.naturalWidth >= THUMB_BELOW) return;
+  media.classList.add('thumb');
+  media.closest('.body').querySelector('h2').before(media); // float beside the title and summary
+}, true);
 
 // A favicon or featured image that fails to load: fall back to the initial, or drop the image.
 document.addEventListener('error', (e) => {
