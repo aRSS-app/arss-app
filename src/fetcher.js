@@ -26,16 +26,22 @@ const attrOf = (tag, name) => tag.match(new RegExp(`\\b${name}\\s*=\\s*("([^"]*)
 // The featured image for a post: an explicit media/enclosure image if the feed gives one,
 // otherwise the first real image in the body. `skip` holds feed-level artwork to ignore
 // (podcasts repeat the show cover on every episode).
+// Feeds often list one image at several sizes (the Guardian gives 140, 460 and 700px wide),
+// so take the widest. Ones that declare themselves tiny (GitHub's 30px avatars) are icons,
+// not pictures, and look pixellated stretched across a post, so they're skipped.
+const MIN_WIDTH = 200;
 export function extractImage(it, skip = []) {
   const media = (list) => (list || []).map((m) => m?.$).filter(Boolean);
   const isImage = (m) => m.url && (m.medium === 'image' || /^image\//.test(m.type || '') || (!m.medium && !m.type && /\.(jpe?g|png|gif|webp|avif)(\?|$)/i.test(m.url)));
+  const size = (m) => Number(m.width) || Number(m.height) || 0;
+  const best = (list) => list.filter((m) => !size(m) || size(m) >= MIN_WIDTH).sort((a, b) => size(b) - size(a)).map((m) => m.url);
   const group = it.mediaGroup || {};
   const candidates = [
     it.enclosure && /^image\//.test(it.enclosure.type || '') ? it.enclosure.url : null,
-    ...media(it.mediaContent).filter(isImage).map((m) => m.url),
-    ...media(group['media:content']).filter(isImage).map((m) => m.url),
-    ...media(it.mediaThumbnail).map((m) => m.url),
-    ...media(group['media:thumbnail']).map((m) => m.url),
+    ...best(media(it.mediaContent).filter(isImage)),
+    ...best(media(group['media:content']).filter(isImage)),
+    ...best(media(it.mediaThumbnail)),
+    ...best(media(group['media:thumbnail'])),
     it.itunes?.image,
   ];
   const html = String(it.contentEncoded || it.content || '');
@@ -157,8 +163,9 @@ export async function fetchFeed(db, feed, now = Date.now()) {
     const insert = db.prepare(`
       INSERT OR IGNORE INTO items (feed_id, guid, title, link, author, summary, content, image, published_at, fetched_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-    // Items stored before images were captured get theirs filled in on the next fetch.
-    const backfill = db.prepare('UPDATE items SET image = ? WHERE feed_id = ? AND guid = ? AND image IS NULL');
+    // Items already stored pick up a changed image on the next fetch (one captured since,
+    // or a better rendition now that we choose more carefully).
+    const backfill = db.prepare('UPDATE items SET image = ? WHERE feed_id = ? AND guid = ? AND image IS NOT ?');
     let added = 0;
     db.exec('BEGIN');
     try {
@@ -170,7 +177,7 @@ export async function fetchFeed(db, feed, now = Date.now()) {
           it.creator || it.author || null, it.contentSnippet || it.summary || null,
           it.contentEncoded || it.content || null, image, toMs(it.isoDate || it.pubDate), now);
         added += Number(r.changes);
-        if (!r.changes && image) backfill.run(image, feed.id, String(guid));
+        if (!r.changes) backfill.run(image, feed.id, String(guid), image);
       }
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }

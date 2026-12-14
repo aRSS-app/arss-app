@@ -77,9 +77,12 @@ test('featured images come from media tags, enclosures or the first real body im
   assert.equal(extractImage({ link: 'https://a/post/', content: '<img width="1" height="1" src="/px.gif"><img src="/pic.png?a=1&amp;b=2">' }), 'https://a/pic.png?a=1&b=2');
   assert.equal(extractImage({ itunes: { image: 'https://a/show.jpg' } }, ['https://a/show.jpg']), null);
   assert.equal(extractImage({ content: '<img src="javascript:alert(1)">' }), null);
+  const sizes = [140, 700, 460].map((w) => ({ $: { url: `https://a/${w}.jpg`, width: String(w), medium: 'image' } }));
+  assert.equal(extractImage({ mediaContent: sizes }), 'https://a/700.jpg');
+  assert.equal(extractImage({ mediaThumbnail: [{ $: { url: 'https://a/avatar.png', width: '30', height: '30' } }] }), null);
 });
 
-test('images are stored, and backfilled for items fetched before images were captured', async () => {
+test('images are stored, and updated on items fetched before the image was captured or changed', async () => {
   const withImg = rss.replace('<description>hello world</description>', '<description>hello world</description><enclosure url="http://x/one.jpg" type="image/jpeg" length="1"/>');
   let body = rss;
   const srv = createServer((req, res) => {
@@ -95,6 +98,9 @@ test('images are stored, and backfilled for items fetched before images were cap
   body = withImg;
   assert.deepEqual(await fetchFeed(db, feed), { added: 0, total: 2 });
   assert.equal(listItems(db, {}).find((i) => i.title === 'One').image, 'http://x/one.jpg');
+  body = withImg.replace('one.jpg', 'one-big.jpg');
+  await fetchFeed(db, feed);
+  assert.equal(listItems(db, {}).find((i) => i.title === 'One').image, 'http://x/one-big.jpg');
   srv.close();
 });
 
