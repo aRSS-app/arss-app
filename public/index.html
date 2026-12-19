@@ -53,6 +53,8 @@
   nav svg { width:26px; height:26px; flex:none; }
   nav .name { flex:1; }
   .count { color:var(--muted); font-size:12px; font-weight:400; padding-right:6px; }
+  .tools { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 0; padding:12px 12px 0; border-top:1px solid var(--line); }
+  .tools label { color:var(--muted); font-size:14px; display:flex; align-items:center; gap:6px; }
   .err { color:var(--danger); }
 
   /* Following: each feed as a profile */
@@ -83,7 +85,9 @@
   .bar .row { display:flex; align-items:center; gap:10px; }
   .bar h1 { font-size:19px; margin:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .bar input[type=search] { flex:1; min-width:0; padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:var(--hover); }
-  .bar label { color:var(--muted); font-size:13px; white-space:nowrap; display:flex; align-items:center; gap:4px; }
+  /* How many unread posts are left in this view, counting down as you scroll. */
+  .bar .left { color:var(--muted); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .bar .left.done { color:var(--accent); }
   .bar .row + .row { margin-top:10px; }
   #menu { display:none; }
 
@@ -158,14 +162,17 @@
     <a href="#liked" data-view="liked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.6C1.5 7.6 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.5 3.1 4.3 6.4-1.8 5-9.3 9.6-9.3 9.6z"/></svg><span class="name">Liked</span></a>
     <a href="#following" data-view="following"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-3.9 3.1-6 7-6s7 2.1 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c2 .7 3.5 2.4 3.5 5.5"/></svg><span class="name">Following</span><span class="count" id="followCount"></span></a>
   </nav>
+  <div class="tools">
+    <label id="readLabel"><input type="checkbox" id="showRead"> Show read</label>
+    <button class="ghost" id="refresh">Refresh</button>
+  </div>
 </aside>
 <main>
   <div class="bar">
     <div class="row">
       <button class="ghost" id="menu" aria-label="Menu">Menu</button>
       <h1 id="heading">Home</h1>
-      <label id="readLabel"><input type="checkbox" id="showRead"> Show read</label>
-      <button class="ghost" id="refresh">Refresh</button>
+      <span class="left" id="left" aria-live="polite"></span>
     </div>
     <div class="row" id="searchRow"><input type="search" id="q" placeholder="Search posts"></div>
     <div id="fresh"><button class="pill" id="updateBtn" hidden>New version of aRSS. Tap to update</button><button class="pill" id="freshBtn" hidden></button></div>
@@ -263,12 +270,11 @@ const profile = (f, big = false) => {
     </section>`;
 };
 
-async function loadFeeds() {
-  feeds = await api('/feeds');
-  const total = feeds.reduce((n, f) => n + f.unread_count, 0);
+async function loadFeeds(fresh) {
+  feeds = fresh || await api('/feeds');
   const active = view === 'feed' && feeds.find((f) => f.id === current);
   $('#heading').textContent = active ? (active.title || host(active.url)) : { home: 'Home', liked: 'Liked', following: 'Following' }[view] || '';
-  $('#homeCount').textContent = total || '';
+  showLeft();
   $('#followCount').textContent = feeds.length || '';
   for (const a of $('#nav').children) a.classList.toggle('active', a.dataset.view === view);
   $('#profile').innerHTML = active ? profile(active, true) : '';
@@ -334,9 +340,23 @@ async function loadItems(more = false) {
     : 'Nothing here yet. Follow a feed to get started.';
 }
 
+// Unread counts: the server's figures, less any read marks still waiting to be sent, so they count down as you read.
+function showLeft() {
+  const net = [...sending.values(), ...pending.values()].reduce((n, read) => n + (read ? -1 : 1), 0);
+  const total = Math.max(0, feeds.reduce((n, f) => n + f.unread_count, 0) + net);
+  const active = view === 'feed' && feeds.find((f) => f.id === current);
+  const left = view === 'feed' ? Math.max(0, (active?.unread_count ?? 0) + net) : total;
+  $('#homeCount').textContent = total || '';
+  const el = $('#left');
+  el.hidden = !timeline() || (view === 'feed' && !active);
+  el.textContent = left ? `${left.toLocaleString('en-GB')} unread` : 'All read';
+  el.classList.toggle('done', !left);
+}
+
 // Read state. Posts marked read stay where they are until the list next loads, so the timeline never
 // jumps under your thumb. Changes are sent in batches, a moment after the last one.
 const pending = new Map();
+const sending = new Map(); // sent, but not yet reflected in the feed counts we hold
 let flushTimer;
 function setRead(a, read) {
   if (!a?.dataset.id || a.classList.contains('read') === read) return;
@@ -344,7 +364,10 @@ function setRead(a, read) {
   const b = a.querySelector('.seen');
   if (b) { b.setAttribute('aria-pressed', read); b.title = seenTitle(read); }
   if (read) passed.unobserve(a);
-  pending.set(Number(a.dataset.id), read);
+  const id = Number(a.dataset.id);
+  // Undoing a mark that hasn't been sent yet just cancels it.
+  if (pending.has(id)) pending.delete(id); else pending.set(id, read);
+  showLeft();
   clearTimeout(flushTimer);
   flushTimer = setTimeout(flushRead, 500);
 }
@@ -352,13 +375,16 @@ async function flushRead(beacon = false) {
   clearTimeout(flushTimer);
   if (!pending.size) return;
   const groups = [true, false].map((read) => ({ read, ids: [...pending].filter(([, r]) => r === read).map(([id]) => id) })).filter((g) => g.ids.length);
+  const sent = [...pending];
   pending.clear();
-  for (const g of groups) {
-    // Leaving the page (or backgrounding the phone app): a beacon still gets through.
-    if (beacon) navigator.sendBeacon('/api/items/read', new Blob([JSON.stringify(g)], { type: 'application/json' }));
-    else await api('/items/read', { method: 'POST', body: g }).catch(() => {});
-  }
-  if (!beacon) loadFeeds().catch(() => {});
+  // Leaving the page (or backgrounding the phone app): a beacon still gets through.
+  if (beacon) return groups.forEach((g) => navigator.sendBeacon('/api/items/read', new Blob([JSON.stringify(g)], { type: 'application/json' })));
+  for (const [id, read] of sent) sending.set(id, read);
+  for (const g of groups) await api('/items/read', { method: 'POST', body: g }).catch(() => {});
+  // Fetch the new counts before forgetting these marks, so the counter never jumps back up meanwhile.
+  const fresh = await api('/feeds').catch(() => null);
+  for (const [id, read] of sent) if (sending.get(id) === read) sending.delete(id);
+  if (fresh) loadFeeds(fresh); else showLeft();
 }
 // A post counts as read once you've scrolled past it: up under the header bar or off the screen.
 const passed = new IntersectionObserver((entries) => {

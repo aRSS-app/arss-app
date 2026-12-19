@@ -35,7 +35,7 @@ This gives us a chance to tap into data structures that already exist, where peo
 
 - A single chronological timeline of everything you subscribe to: blogs, podcasts, YouTube channels, newsletters, anything with an RSS or Atom feed
 - A profile page for each feed you follow, plus search
-- Posts mark themselves read as you scroll past or open them, with a tick like a messaging app. Read posts are hidden unless you tick Show read
+- Posts mark themselves read as you scroll past or open them, with a tick like a messaging app. The header shows how many unread posts are left and counts down as you go. Read posts are hidden unless you tick Show read in the menu
 - Like posts with a heart to find them again on the Liked page, even after you unfollow the feed
 - Share a post through your device's share sheet and choose where it goes. Where there isn't one, the link is copied instead
 - A fetch schedule per feed (hourly, daily, weekly or custom minutes)
