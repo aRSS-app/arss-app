@@ -110,15 +110,15 @@ async function elsewhere(user) {
     get(`https://mastodon.social/api/v1/accounts/lookup?acct=${user}`).then(async (r) => {
       if (!r.ok) return (await r.arrayBuffer(), null);
       const a = await r.json();
-      return { via: 'Mastodon', profile: a.url, sites: mastodonSites(a) };
+      return { via: 'Mastodon', profile: a.url, sites: mastodonSites(a), person: mastodonPerson(a) };
     }),
     get(`https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=${user}.bsky.social`).then(async (r) => {
       if (!r.ok) return (await r.arrayBuffer(), null);
       const a = await r.json();
-      return { via: 'Bluesky', profile: `https://bsky.app/profile/${a.handle}`, sites: bioSites(a.description) };
+      return { via: 'Bluesky', profile: `https://bsky.app/profile/${a.handle}`, sites: bioSites(a.description), person: blueskyPerson(a) };
     }),
   ];
-  return (await Promise.allSettled(tries)).map((t) => t.value).filter((v) => v?.sites.length);
+  return (await Promise.allSettled(tries)).map((t) => t.value).filter(Boolean);
 }
 
 // Check sites in order, one feed per site.
@@ -146,10 +146,104 @@ export async function lookupFriend(user) {
   out.sites.push(...bio);
   out.feeds.push(...await feedsFrom(bio, 'Threads bio', out.profile, seen));
   // Only when their own Threads bio led nowhere: the same username elsewhere is a weaker match.
+  // Their posts there can be followed on the Social timeline, flagged as a same-username guess.
+  for (const o of others) if (o.person.rss) out[o.person.network] = { ...o.person, guess: true };
   if (!out.feeds.length) for (const o of others) {
     out.sites.push(...o.sites.filter((s) => !out.sites.includes(s)));
     out.feeds.push(...await feedsFrom(o.sites, o.via, o.profile, seen));
   }
   const status = out.feeds.length ? 'found' : !p ? 'no-profile' : out.sites.length ? 'no-feed' : 'no-site';
   return { ...out, status };
+}
+
+// ---- Your Mastodon and Bluesky follows, for the Social timeline ----
+
+const MAX_FOLLOWS = 3000;
+
+// "@si@mastodon.social", "si@mastodon.social" or "https://mastodon.social/@si" → { user, host }.
+export function parseMastodonHandle(input) {
+  const s = String(input || '').trim();
+  let m = s.match(/^@?([a-z0-9_]+)@([a-z0-9.-]+\.[a-z]{2,})$/i);
+  if (m) return { user: m[1], host: m[2].toLowerCase() };
+  m = s.match(/^https?:\/\/([a-z0-9.-]+\.[a-z]{2,})\/@([a-z0-9_]+)\/?$/i);
+  if (m) return { user: m[2], host: m[1].toLowerCase() };
+  throw new Error('Enter your Mastodon handle, like @you@mastodon.social');
+}
+
+// Mastodon's own export (Preferences → Import and export → Follows), whose first column is each
+// account's address: "Account address,Show boosts,…" then "someone@example.social,true,…".
+// Pasted @user@host lines work too.
+export function parseMastodonCsv(csv) {
+  const people = [], seen = new Set();
+  for (const line of String(csv || '').split(/\r?\n/)) {
+    const m = line.split(',')[0].trim().match(/^@?([a-z0-9_]+)@([a-z0-9.-]+\.[a-z]{2,})$/i);
+    if (!m || seen.has(m[0].toLowerCase())) continue;
+    seen.add(m[0].toLowerCase());
+    people.push(mastodonPerson({ username: m[1], acct: `${m[1]}@${m[2]}`, url: `https://${m[2].toLowerCase()}/@${m[1]}` }));
+  }
+  return people;
+}
+
+// The URL in a Link header's rel="next", e.g. `<https://x/api/v1/…?max_id=1>; rel="next"`.
+export const nextLink = (header) => String(header || '').match(/<([^>]+)>;\s*rel="next"/)?.[1] ?? null;
+
+// A Mastodon account as a person to follow. Mastodon (and Misskey and the like) publish
+// public posts at <profile>.rss; other fediverse software, and Threads, don't.
+export function mastodonPerson(a) {
+  const profile = safeUrl(a.url);
+  const host = profile && new URL(profile).hostname;
+  const rss = profile && /\/@[^/]+$/.test(new URL(profile).pathname) && !/(^|\.)threads\.(net|com)$/.test(host) ? `${profile}.rss` : null;
+  return {
+    network: 'mastodon', user: String(a.username || ''), handle: `@${a.acct.includes('@') ? a.acct : `${a.acct}@${host}`}`,
+    name: a.display_name || a.username, avatar: safeUrl(a.avatar), bio: text(a.note), profile, rss, sites: mastodonSites(a),
+  };
+}
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? String(u) : null);
+
+export async function mastodonFollowing(input) {
+  const { user, host } = parseMastodonHandle(input);
+  if (!(await isPublicHost(host))) throw new Error(`Can't reach ${host}`);
+  const r = await get(`https://${host}/api/v1/accounts/lookup?acct=${user}`);
+  if (!r.ok) { await r.arrayBuffer(); throw new Error(r.status === 404 ? `No account @${user}@${host}` : `${host} said ${r.status}`); }
+  const me = await r.json();
+  const people = [];
+  let url = `https://${host}/api/v1/accounts/${encodeURIComponent(me.id)}/following?limit=80`;
+  while (url && people.length < MAX_FOLLOWS) {
+    const page = await get(url);
+    if (!page.ok) { await page.arrayBuffer(); if (people.length) break; throw new Error(`${host} said ${page.status}`); }
+    people.push(...(await page.json()).map(mastodonPerson));
+    const next = nextLink(page.headers.get('link'));
+    url = next && new URL(next).hostname === host ? next : null; // only ever follow pages on the same server
+  }
+  // An empty list from a profile that follows people means they've chosen to hide who they follow.
+  // Many servers, mastodon.social included, now only show who someone follows to signed-in people.
+  if (!people.length && me.following_count > 0)
+    throw new Error(`${host} only shares who you follow with signed-in people. Export your follows instead (Preferences → Import and export → Data export → Follows, CSV) and choose that file.`);
+  return { handle: `@${user}@${host}`, people };
+}
+
+// A Bluesky account as a person to follow. Every Bluesky profile has an RSS feed of its posts;
+// addressing it by DID keeps it working if they change their handle.
+export function blueskyPerson(a) {
+  return {
+    network: 'bluesky', user: a.handle.replace(/\.bsky\.social$/, ''), handle: a.handle,
+    name: a.displayName || a.handle, avatar: safeUrl(a.avatar), bio: a.description || '',
+    profile: `https://bsky.app/profile/${a.handle}`, rss: `https://bsky.app/profile/${a.did}/rss`, sites: bioSites(a.description),
+  };
+}
+
+export async function blueskyFollowing(input) {
+  const handle = String(input || '').trim().replace(/^@/, '').replace(/^https:\/\/bsky\.app\/profile\//, '').replace(/\/$/, '').toLowerCase();
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(handle) && !/^did:plc:[a-z0-9]+$/.test(handle))
+    throw new Error('Enter your Bluesky handle, like you.bsky.social');
+  const people = [];
+  let cursor = '';
+  do {
+    const r = await get(`https://public.api.bsky.app/xrpc/app.bsky.graph.getFollows?actor=${encodeURIComponent(handle)}&limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    if (!r.ok) { await r.arrayBuffer(); if (people.length) break; throw new Error(r.status === 400 ? `No Bluesky account ${handle}` : `Bluesky said ${r.status}`); }
+    const page = await r.json();
+    people.push(...page.follows.map(blueskyPerson));
+    cursor = page.follows.length ? page.cursor : '';
+  } while (cursor && people.length < MAX_FOLLOWS);
+  return { handle, people };
 }

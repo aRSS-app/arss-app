@@ -43,6 +43,8 @@ export function openDb(path = DB_PATH) {
   };
   addColumn('feeds', 'icon_url');
   addColumn('items', 'image');
+  // NULL for a blog or site feed, 'social' for someone's Mastodon or Bluesky posts (the Social timeline).
+  addColumn('feeds', 'kind');
   // Likes keep their own copy of the post, so they outlive unfollowing the feed (which deletes its items).
   db.exec(`
     CREATE TABLE IF NOT EXISTS likes (
@@ -130,10 +132,13 @@ export function listFeeds(db) {
 
 // `before` ({ ts, id } of the last post shown) pages by position rather than offset, so marking
 // posts read while scrolling an unread-only list doesn't make the next page skip any.
-export function listItems(db, { feedId, unread, search, since, afterId, before, limit = 50, offset = 0 } = {}) {
+export function listItems(db, { feedId, kind, unread, search, since, afterId, before, limit = 50, offset = 0 } = {}) {
   const where = [];
   const args = [];
   if (feedId) { where.push('i.feed_id = ?'); args.push(feedId); }
+  // Home is blogs and sites; the Social timeline is Mastodon and Bluesky posts.
+  if (kind === 'social') where.push("f.kind = 'social'");
+  else if (kind === 'blog') where.push("f.kind IS NOT 'social'");
   if (unread) where.push('i.read = 0');
   if (afterId) { where.push('i.id > ?'); args.push(Number(afterId)); }
   if (before) {
@@ -148,7 +153,7 @@ export function listItems(db, { feedId, unread, search, since, afterId, before, 
   }
   const sql = `
     SELECT i.id, i.feed_id, f.title AS feed_title, i.title, i.link, i.author, i.summary, i.content, i.image,
-           f.icon_url AS feed_icon, f.site_url AS feed_site_url, f.url AS feed_url,
+           f.icon_url AS feed_icon, f.site_url AS feed_site_url, f.url AS feed_url, f.kind AS feed_kind,
            i.published_at, i.fetched_at, i.read,
            EXISTS (SELECT 1 FROM likes l WHERE l.item_id = i.id) AS liked
     FROM items i JOIN feeds f ON f.id = i.feed_id

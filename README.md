@@ -39,6 +39,7 @@ This gives us a chance to tap into data structures that already exist, where peo
 - Like posts with a heart to find them again on the Liked page, even after you unfollow the feed
 - Share a post through your device's share sheet and choose where it goes. Where there isn't one, the link is copied instead
 - Find my friends (experimental): give it the following list from your Threads data export, and it looks for a site with a feed in each person's bio so you can follow them here. Threads doesn't publish bio links, so it finds sites mentioned in their bio, or on their Mastodon or Bluesky profile if they use the same username there
+- A Social timeline (experimental) for people's Mastodon and Bluesky posts, kept apart from your blogs on Home. Bring in who you follow there from Find my friends
 - A fetch schedule per feed (hourly, daily, weekly or custom minutes)
 - Add it to your phone's home screen and it opens full screen like an app (see [APP.md](APP.md#on-your-iphone))
 - An [MCP](https://modelcontextprotocol.io/) service, so your agent of choice can search your feeds and find content you read and have since forgotten

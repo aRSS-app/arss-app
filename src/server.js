@@ -1,7 +1,7 @@
 import express from 'express';
 import { openDb, listFeeds, listItems, listLikes, likeItem, unlikeItem, unlike, markRead, parseInterval } from './db.js';
 import { fetchFeed, resolveFeedUrl, runDue } from './fetcher.js';
-import { parseFollowing, lookupFriend } from './friends.js';
+import { parseFollowing, lookupFriend, mastodonFollowing, parseMastodonCsv, blueskyFollowing } from './friends.js';
 import { mountMcp } from './mcp-http.js';
 import { appPage } from './page.js';
 
@@ -25,7 +25,10 @@ app.post('/api/feeds', wrap(async (req, res) => {
   // Accepts a feed URL, or a site ("example.com") whose feed is discovered from its <link rel="alternate">.
   const url = await resolveFeedUrl(req.body.url);
   if (db.prepare('SELECT 1 FROM feeds WHERE url = ?').get(url)) throw new Error('Already following ' + url);
-  const r = db.prepare('INSERT INTO feeds (url, interval_minutes, created_at) VALUES (?, ?, ?)').run(url, interval, Date.now());
+  // A social feed (someone's Mastodon or Bluesky posts) arrives with their avatar, which beats the site's favicon.
+  const kind = req.body.kind === 'social' ? 'social' : null;
+  const icon = /^https:\/\//.test(req.body.icon || '') ? String(req.body.icon) : null;
+  const r = db.prepare('INSERT INTO feeds (url, interval_minutes, created_at, kind, icon_url) VALUES (?, ?, ?, ?, ?)').run(url, interval, Date.now(), kind, icon);
   const feed = getFeed(r.lastInsertRowid);
   const result = await fetchFeed(db, feed);
   res.status(201).json({ feed: getFeed(feed.id), result });
@@ -61,6 +64,7 @@ app.get('/api/items', (req, res) => {
   const q = req.query;
   res.json(listItems(db, {
     feedId: q.feed ? Number(q.feed) : undefined,
+    kind: q.kind || undefined,
     unread: q.unread === '1',
     search: q.q || undefined,
     afterId: q.after ? Number(q.after) : undefined,
@@ -111,6 +115,9 @@ app.delete('/api/likes/:id', (req, res) => {
 // Find my friends: usernames from a Threads following export (or a pasted list), then one person at a
 // time, so the page shows progress and controls how many sites are checked at once.
 app.post('/api/friends/parse', (req, res) => res.json({ usernames: parseFollowing(req.body?.text) }));
+// Who you follow on Mastodon or Bluesky, from their public APIs (no sign-in).
+app.post('/api/friends/mastodon', wrap(async (req, res) => res.json(req.body.csv ? { people: parseMastodonCsv(req.body.csv) } : await mastodonFollowing(req.body.handle))));
+app.get('/api/friends/bluesky', wrap(async (req, res) => res.json(await blueskyFollowing(req.query.handle))));
 app.get('/api/friends/:user', wrap(async (req, res) => res.json(await lookupFriend(req.params.user))));
 
 app.post('/api/feeds/:id/read-all', (req, res) => {
