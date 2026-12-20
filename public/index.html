@@ -89,12 +89,6 @@
   /* How many unread posts are left in this view, counting down as you scroll. */
   .bar .left { color:var(--muted); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .bar .left.done { color:var(--accent); }
-  /* Each digit that changes rolls: going down, the old one slides up and out as the new one comes up from below. */
-  .left .d { display:inline-block; height:1.45em; overflow:hidden; vertical-align:bottom; }
-  .left .d i { display:flex; flex-direction:column; font-style:normal; animation:rollUp .35s cubic-bezier(.2, .8, .3, 1) both; }
-  .left .d.up i { animation-name:rollDown; }
-  @keyframes rollUp { from { transform:translateY(0); } to { transform:translateY(-50%); } }
-  @keyframes rollDown { from { transform:translateY(-50%); } to { transform:translateY(0); } }
   .bar .row + .row { margin-top:10px; }
   #menu { display:none; }
 
@@ -179,7 +173,7 @@
     <div class="row">
       <button class="ghost" id="menu" aria-label="Menu">Menu</button>
       <h1 id="heading">Home</h1>
-      <span class="left" id="left"><span id="leftNum"></span><span id="leftLabel"></span></span>
+      <span class="left" id="left"></span>
     </div>
     <div class="row" id="searchRow"><input type="search" id="q" placeholder="Search posts"></div>
     <div id="fresh"><button class="pill" id="updateBtn" hidden>New version of aRSS. Tap to update</button><button class="pill" id="freshBtn" hidden></button></div>
@@ -357,25 +351,7 @@ function showLeft() {
   const el = $('#left');
   el.hidden = !timeline() || (view === 'feed' && !active);
   el.classList.toggle('done', !left);
-  $('#leftLabel').textContent = left ? ' unread' : 'All read';
-  rollTo($('#leftNum'), left ? left.toLocaleString('en-GB') : '', `${view}/${current}`);
-}
-// Several posts can be marked read at once, so the digits roll once per frame from what was last on screen.
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-let rolling;
-function rollTo(num, next, key) {
-  cancelAnimationFrame(rolling);
-  rolling = requestAnimationFrame(() => roll(num, next, key));
-}
-function roll(num, next, key) {
-  const prev = num.dataset.key === key ? num.dataset.v ?? '' : '';
-  num.dataset.v = next; num.dataset.key = key;
-  if (!prev || !next || prev === next || still.matches) { num.textContent = next; return; }
-  const n = Math.max(prev.length, next.length), a = prev.padStart(n), b = next.padStart(n);
-  const up = Number(next.replace(/\D/g, '')) > Number(prev.replace(/\D/g, ''));
-  num.innerHTML = [...b].map((c, i) => a[i] === c ? c.trim()
-    : `<span class="d ${up ? 'up' : ''}"><i>${up ? `<span>${c}</span><span>${a[i]}</span>` : `<span>${a[i]}</span><span>${c}</span>`}</i></span>`).join('');
-  num.onanimationend = () => { num.textContent = num.dataset.v; };
+  el.textContent = left ? `${left.toLocaleString('en-GB')} unread` : 'All read';
 }
 
 // Read state. Posts marked read stay where they are until the list next loads, so the timeline never
