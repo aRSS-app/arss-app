@@ -86,7 +86,8 @@ Lists are ordered newest first by `COALESCE(published_at, fetched_at)`, with Hom
 There is no framework or build step. It uses small template-string render functions (`post`, `profile`, `avatar`) and event delegation on containers.
 
 - Hash routes: `#` Home, `#liked`, `#following`, `#feed/<id>`. `route()` sets `view` (and `current` for a feed) and then calls `reload()`, which loads feeds before items because posts need the feed list.
-- Sidebar: nav only (Home with the unread count, Liked, Following with the feed count). On narrow screens it's hidden behind the "Menu" button.
+- Sidebar: nav (Home with the unread count, Liked, Following with the feed count), then "Show read" and Refresh. On narrow screens it's hidden behind the "Menu" button.
+- Header: the view's title and, on Home and feed pages, how many unread posts are left (`showLeft()`). It counts down as posts are marked read, subtracting marks still pending or in flight from the server's per-feed counts.
 - Following: the follow form, then one `profile()` card per feed (frequency, Refresh, Mark read, Unfollow). A feed's own page shows a larger profile card above its posts.
 - Posts: the heart button calls `toggleLike()`. On the Liked page, unliking removes the post from the list.
 - Read state: a post is marked read when it scrolls up under the header, when you tap it or open its link, or when you scroll to the end of the list. `setRead()` updates it in place (blue dot → double tick, which can be tapped to undo) and `flushRead()` sends batches, with `sendBeacon` when the page is hidden. Posts never disappear while you're looking; read ones drop out on the next load unless "Show read" (saved in localStorage) is ticked. Searches include read posts. Timelines page with `before`, not `offset`, because the unread-only list shrinks as you read.
