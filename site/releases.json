@@ -1,5 +1,13 @@
 [
   {
+    "title": "Show unread posts left in the header; move Show read and Refresh to the menu",
+    "summary": "The top of the timeline now shows how many unread posts are left, counting down as you read, and stays pinned to the top on phones. Show read and Refresh have moved to the menu to make room.",
+    "date": "2026-12-20T06:25:48Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/12",
+    "number": 12,
+    "commit": "0bebfe4"
+  },
+  {
     "title": "Sharper featured images: pick the widest, show small ones as thumbnails",
     "summary": "Pictures in your timeline are much sharper. aRSS now picks the largest version of each image a feed offers, and shows small images as a neat thumbnail beside the post rather than stretching them until they're blurry.",
     "date": "2026-12-14T20:23:05Z",

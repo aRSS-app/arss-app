@@ -7,7 +7,14 @@
     <description>What's new in aRSS, the self-hosted RSS reader with a social-style timeline.</description>
     <language>en-gb</language>
     <image><url>https://arss.app/img/arss-icon.png</url><title>aRSS release notes</title><link>https://arss.app/</link></image>
-    <lastBuildDate>Mon, 14 Dec 2026 20:23:05 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 06:25:48 GMT</lastBuildDate>
+    <item>
+      <title>Show unread posts left in the header; move Show read and Refresh to the menu</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/12</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/12</guid>
+      <pubDate>Sun, 20 Dec 2026 06:25:48 GMT</pubDate>
+      <description>The top of the timeline now shows how many unread posts are left, counting down as you read, and stays pinned to the top on phones. Show read and Refresh have moved to the menu to make room.</description>
+    </item>
     <item>
       <title>Sharper featured images: pick the widest, show small ones as thumbnails</title>
       <link>https://github.com/aRSS-app/arss-app/pull/11</link>
