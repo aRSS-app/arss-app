@@ -74,6 +74,8 @@
   .profile.big .pname { font-size:22px; }
   .profile .bio { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
   .profile .handle { color:var(--muted); font-weight:400; font-size:15px; }
+  .profile .via { color:var(--muted); font-size:13px; }
+  .profile .via:hover { color:var(--accent); }
 
   /* Find my friends */
   .finder { display:grid; gap:10px; padding:16px; border-bottom:1px solid var(--line); }
@@ -462,7 +464,7 @@ async function checkFresh() {
 // server for a site in their bio with a feed. Four at a time; the scan keeps going if you switch views.
 const FINDER = `
   <section class="finder">
-    <p>Find people you follow on Threads who also have a site with a feed. Threads doesn't share bio links, so this checks any website or email domain mentioned in each person's bio.</p>
+    <p>Find people you follow on Threads who also have a site with a feed. Threads doesn't share bio links, so this checks any website or email domain mentioned in each person's bio, then their Mastodon and Bluesky profiles if they use the same username there.</p>
     <ol>
       <li>In Threads: Settings → Account → Download your information. Choose JSON.</li>
       <li>Unzip the download and pick the file with your following list (its name includes <b>following</b>).</li>
@@ -473,14 +475,14 @@ const FINDER = `
   </section>`;
 let friends = [], friendQueue = [], friendTotal = 0;
 const following = (url) => feeds.some((f) => f.url === url);
-const friendNote = { 'no-site': 'No website in their bio', 'no-feed': 'No feed found on', 'no-profile': "Couldn't load their profile", error: 'Lookup failed' };
+const friendNote = { 'no-site': 'No website found in their bio or profiles', 'no-feed': 'No feed found on', 'no-profile': "Couldn't load their profile", error: 'Lookup failed' };
 const friendRow = (r) => `
   <section class="profile">
     <a href="${esc(r.profile)}" target="_blank" rel="noopener">${avatar(r.name || r.user, r.avatar)}</a>
     <div class="body">
       <div class="pname">${esc(r.name || r.user)} <a class="handle" href="${esc(r.profile)}" target="_blank" rel="noopener">@${esc(r.user)}</a></div>
       ${r.bio ? `<div class="bio">${esc(r.bio)}</div>` : ''}
-      ${r.feeds.length ? r.feeds.map((f) => `<div class="actions"><span class="site">${esc(host(f.url))}</span>${following(f.url)
+      ${r.feeds.length ? r.feeds.map((f) => `<div class="actions"><span class="site">${esc(host(f.url))}</span>${f.via && f.via !== 'Threads bio' ? `<a class="via" href="${esc(safe(f.profile))}" target="_blank" rel="noopener" title="Found on their ${esc(f.via)} profile with the same username">via ${esc(f.via)}</a>` : ''}${following(f.url)
         ? '<button class="ghost" disabled>Following</button>' : `<button class="pill" data-follow="${esc(f.url)}">Follow</button>`}</div>`).join('')
         : `<div class="stats">${esc(friendNote[r.status] || r.status)}${r.status === 'no-feed' ? ' ' + esc(r.sites.join(', ')) : ''}</div>`}
     </div>

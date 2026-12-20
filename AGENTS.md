@@ -106,6 +106,7 @@ An experiment to see whether the people you follow on Threads can be found as fe
 - The following list comes from the user's own data export (or pasted usernames). `parseFollowing()` walks the JSON rather than trusting one layout, because Meta changes it.
 - Each bio comes from mastodon.social's public account lookup (full bio, only for people sharing to the fediverse), else the `og:description` on `threads.com/@user` (shortened, any public profile). Use the honest aRSS user agent; don't impersonate crawlers.
 - `bioSites()` picks out links, bare domains and email domains, skipping mail providers and big platforms, then `resolveFeedUrl()` looks for a feed.
+- If the Threads bio leads to no feed, the same username is tried on mastodon.social (profile links, `rel="me"`-verified ones first, then the bio) and Bluesky (`<user>.bsky.social`'s description). It may be a different person, so each feed carries `via` and the page shows it.
 - Bios are written by strangers, so `isPublicHost()` refuses private, loopback and link-local addresses before fetching. Redirects aren't re-checked yet.
 - The page runs lookups four at a time and keeps results in memory only. Nothing is stored until you press Follow.
 

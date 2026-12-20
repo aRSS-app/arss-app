@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFollowing, bioSites, isPrivateIp, isPublicHost, parseThreadsMeta } from '../src/friends.js';
+import { parseFollowing, bioSites, mastodonSites, isPrivateIp, isPublicHost, parseThreadsMeta } from '../src/friends.js';
 
 test('following list from a Threads export, an Instagram export, or pasted text', () => {
   const threads = { text_post_app_text_post_app_following: [
@@ -35,4 +35,22 @@ test('Threads profile link-preview tags', () => {
     <meta property="og:description" content="23.8K Followers &#x2022; 1.7K Threads &#x2022; big fan &#x2022; email me a&#064;anildash.com. See the latest conversations with &#064;anildash." />`;
   assert.deepEqual(parseThreadsMeta(html), { name: 'Anil Dash', avatar: 'https://cdn.example/a.jpg', bio: 'big fan • email me a@anildash.com' });
   assert.equal(parseThreadsMeta('<html></html>'), null);
+});
+
+test('a bio cut short part-way through the trailing sentence', () => {
+  const html = '<meta property="og:description" content="310 Followers &#x2022; 2K Threads &#x2022; Draws pictures for money. See the latest conversations" />';
+  assert.equal(parseThreadsMeta(html).bio, 'Draws pictures for money');
+});
+
+test('Mastodon profile links, verified ones first', () => {
+  const link = (u) => `<a href="https://${u}" rel="nofollow noopener me"><span class="invisible">https://</span><span class="">${u}</span></a>`;
+  const account = {
+    note: '<p>Writes at <a href="https://notes.example">notes.example</a></p>',
+    fields: [
+      { name: 'Comic', value: link('comic.example/'), verified_at: null },
+      { name: 'Twitter', value: link('twitter.com/someone'), verified_at: null },
+      { name: 'Blog', value: link('blog.example/'), verified_at: '2022-11-09T15:09:02.295+00:00' },
+    ],
+  };
+  assert.deepEqual(mastodonSites(account), ['blog.example', 'comic.example', 'notes.example']);
 });

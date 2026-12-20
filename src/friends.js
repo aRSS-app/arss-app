@@ -49,7 +49,7 @@ export function bioSites(bio, max = 3) {
   for (const [, , host, path = ''] of String(bio || '').matchAll(/(https?:\/\/)?(?:[\w.+-]+@)?((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24})(\/[^\s,;)]*)?/gi)) {
     const h = host.toLowerCase().replace(/^www\./, '');
     if (SKIP.test(h) || /\.(jpe?g|png|gif|js|py|md|txt)$/.test(h)) continue;
-    const site = `${h}${path.replace(/[.!?]+$/, '')}`;
+    const site = `${h}${path.replace(/[.!?]+$/, '').replace(/^\/$/, '')}`;
     if (!sites.some((s) => s.split('/')[0] === h)) sites.push(site);
     if (sites.length >= max) break;
   }
@@ -73,7 +73,8 @@ export function parseThreadsMeta(html) {
   return {
     name: meta('title').replace(/\s*\(@[^)]*\).*$/, ''),
     avatar: meta('image'),
-    bio: desc.replace(/^.*?Threads\s*•\s*/, '').replace(/\.?\s*See the latest conversations with @\S+$/, '').replace(/\.\.\.$/, ''),
+    // Long bios are cut short, sometimes part-way through the trailing sentence.
+    bio: desc.replace(/^.*?Threads\s*•\s*/, '').replace(/\.?\s*See the latest conversations[\s\S]*$/, '').replace(/\.\.\.$/, '').trim(),
   };
 }
 
@@ -95,17 +96,60 @@ async function profileOf(user) {
   return p && { ...p, source: 'threads' };
 }
 
+// Sites from a Mastodon account's profile links (the ones Mastodon verified with rel="me" first) and bio.
+export function mastodonSites(a) {
+  const fields = [...(a.fields || [])].sort((x, y) => !!y.verified_at - !!x.verified_at);
+  return bioSites([...fields.map((f) => text(f.value)), text(a.note)].join(' '));
+}
+
+// Most people keep their site in Threads' link field, which isn't public. People who blog often use the
+// same username on Mastodon or Bluesky, whose profiles are public, so look there too. It could be a
+// different person with the same name: the page shows where each feed came from before you follow.
+async function elsewhere(user) {
+  const tries = [
+    get(`https://mastodon.social/api/v1/accounts/lookup?acct=${user}`).then(async (r) => {
+      if (!r.ok) return (await r.arrayBuffer(), null);
+      const a = await r.json();
+      return { via: 'Mastodon', profile: a.url, sites: mastodonSites(a) };
+    }),
+    get(`https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=${user}.bsky.social`).then(async (r) => {
+      if (!r.ok) return (await r.arrayBuffer(), null);
+      const a = await r.json();
+      return { via: 'Bluesky', profile: `https://bsky.app/profile/${a.handle}`, sites: bioSites(a.description) };
+    }),
+  ];
+  return (await Promise.allSettled(tries)).map((t) => t.value).filter((v) => v?.sites.length);
+}
+
+// Check sites in order, one feed per site.
+async function feedsFrom(sites, via, profile, seen) {
+  const feeds = [];
+  for (const site of sites) {
+    const host = site.split('/')[0];
+    if (seen.has(host)) continue;
+    seen.add(host);
+    try {
+      if (!(await isPublicHost(host))) continue;
+      feeds.push({ site, url: await resolveFeedUrl(site), via, profile });
+    } catch { /* that site has no feed (or is down); try the next */ }
+  }
+  return feeds;
+}
+
 export async function lookupFriend(user) {
   if (!NAME.test(user)) throw new Error('Not a Threads username');
   const out = { user, profile: `https://www.threads.com/@${user}`, sites: [], feeds: [] };
-  const p = await profileOf(user).catch((e) => { out.error = e.message; return null; });
-  if (!p) return { ...out, status: 'no-profile' };
-  Object.assign(out, { name: p.name, avatar: p.avatar, bio: p.bio, source: p.source, sites: bioSites(p.bio) });
-  for (const site of out.sites) {
-    try {
-      if (!(await isPublicHost(site.split('/')[0]))) continue;
-      out.feeds.push({ site, url: await resolveFeedUrl(site) });
-    } catch { /* that site has no feed (or is down); try the next */ }
+  const [p, others] = await Promise.all([profileOf(user).catch((e) => { out.error = e.message; return null; }), elsewhere(user)]);
+  if (p) Object.assign(out, { name: p.name, avatar: p.avatar, bio: p.bio, source: p.source });
+  const seen = new Set();
+  const bio = p ? bioSites(p.bio) : [];
+  out.sites.push(...bio);
+  out.feeds.push(...await feedsFrom(bio, 'Threads bio', out.profile, seen));
+  // Only when their own Threads bio led nowhere: the same username elsewhere is a weaker match.
+  if (!out.feeds.length) for (const o of others) {
+    out.sites.push(...o.sites.filter((s) => !out.sites.includes(s)));
+    out.feeds.push(...await feedsFrom(o.sites, o.via, o.profile, seen));
   }
-  return { ...out, status: out.feeds.length ? 'found' : out.sites.length ? 'no-feed' : 'no-site' };
+  const status = out.feeds.length ? 'found' : !p ? 'no-profile' : out.sites.length ? 'no-feed' : 'no-site';
+  return { ...out, status };
 }
