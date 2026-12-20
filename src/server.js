@@ -1,12 +1,14 @@
 import express from 'express';
 import { openDb, listFeeds, listItems, listLikes, likeItem, unlikeItem, unlike, markRead, parseInterval } from './db.js';
 import { fetchFeed, resolveFeedUrl, runDue } from './fetcher.js';
+import { parseFollowing, lookupFriend } from './friends.js';
 import { mountMcp } from './mcp-http.js';
 import { appPage } from './page.js';
 
 const db = openDb();
 const app = express();
-app.use(express.json());
+// Large enough for a Threads following export pasted into Find my friends.
+app.use(express.json({ limit: '5mb' }));
 // Stamp the page's version in, and send it with every API answer so a stale copy can offer a reload.
 const page = appPage(new URL('../public/index.html', import.meta.url).pathname);
 app.get(['/', '/index.html'], (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(page().html));
@@ -105,6 +107,11 @@ app.delete('/api/likes/:id', (req, res) => {
   unlike(db, Number(req.params.id));
   res.status(204).end();
 });
+
+// Find my friends: usernames from a Threads following export (or a pasted list), then one person at a
+// time, so the page shows progress and controls how many sites are checked at once.
+app.post('/api/friends/parse', (req, res) => res.json({ usernames: parseFollowing(req.body?.text) }));
+app.get('/api/friends/:user', wrap(async (req, res) => res.json(await lookupFriend(req.params.user))));
 
 app.post('/api/feeds/:id/read-all', (req, res) => {
   db.prepare('UPDATE items SET read = 1 WHERE feed_id = ?').run(req.params.id);

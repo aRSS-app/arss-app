@@ -72,6 +72,16 @@
   .profile.big { padding:20px 16px; }
   .profile.big .avatar { width:84px; height:84px; font-size:34px; }
   .profile.big .pname { font-size:22px; }
+  .profile .bio { color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
+  .profile .handle { color:var(--muted); font-weight:400; font-size:15px; }
+
+  /* Find my friends */
+  .finder { display:grid; gap:10px; padding:16px; border-bottom:1px solid var(--line); }
+  .finder p, .finder ol { margin:0; color:var(--muted); font-size:14px; }
+  .finder ol { padding-left:20px; }
+  .finder textarea { min-height:90px; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:inherit; font:inherit; resize:vertical; }
+  .finder .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  .finder .status { color:var(--muted); font-size:14px; }
 
   /* Avatars: the site's favicon in a circle, or its initial if it has none */
   .avatar { flex:none; width:44px; height:44px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--hover); border:1px solid var(--line); font-weight:700; font-size:18px; color:#fff; }
@@ -149,7 +159,7 @@
     .post h2 { font-size:19px; }
     .post .media.thumb { width:72px; height:72px; }
     /* iOS zooms into any field smaller than 16px when it's tapped. */
-    input, select { font-size:16px !important; }
+    input, select, textarea { font-size:16px !important; }
   }
 </style>
 </head>
@@ -162,6 +172,7 @@
     <a href="#" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span class="name">Home</span><span class="count" id="homeCount"></span></a>
     <a href="#liked" data-view="liked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.6C1.5 7.6 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.5 3.1 4.3 6.4-1.8 5-9.3 9.6-9.3 9.6z"/></svg><span class="name">Liked</span></a>
     <a href="#following" data-view="following"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-3.9 3.1-6 7-6s7 2.1 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c2 .7 3.5 2.4 3.5 5.5"/></svg><span class="name">Following</span><span class="count" id="followCount"></span></a>
+    <a href="#friends" data-view="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 6 6"/></svg><span class="name">Find my friends</span></a>
   </nav>
   <div class="tools">
     <label id="readLabel"><input type="checkbox" id="showRead"> Show read</label>
@@ -280,11 +291,12 @@ async function loadFeeds() {
   feeds = fresh;
   unsynced = unsynced.filter((m) => m.at > asOf);
   const active = view === 'feed' && feeds.find((f) => f.id === current);
-  $('#heading').textContent = active ? (active.title || host(active.url)) : { home: 'Home', liked: 'Liked', following: 'Following' }[view] || '';
+  $('#heading').textContent = active ? (active.title || host(active.url)) : { home: 'Home', liked: 'Liked', following: 'Following', friends: 'Find my friends' }[view] || '';
   showLeft();
   $('#followCount').textContent = feeds.length || '';
   for (const a of $('#nav').children) a.classList.toggle('active', a.dataset.view === view);
-  $('#profile').innerHTML = active ? profile(active, true) : '';
+  if (view !== 'friends') $('#profile').innerHTML = active ? profile(active, true) : '';
+  if (view === 'friends') renderFriends();
   if (view === 'following') {
     $('#items').innerHTML = feeds.map((f) => profile(f)).join('');
     $('#end').textContent = feeds.length ? '' : "You're not following anyone yet. Paste a site or feed address above to start.";
@@ -313,7 +325,7 @@ const post = (i) => {
 };
 
 async function loadItems(more = false) {
-  if (view === 'following') return; // rendered by loadFeeds
+  if (view === 'following' || view === 'friends') return; // rendered by loadFeeds
   // Send any waiting read marks first, so an unread-only list doesn't bring those posts back.
   await flushRead();
   if (!more) { shown = 0; cursor = null; latest = await api('/latest').then((r) => r.id, () => null); showFresh(0, 0); }
@@ -446,17 +458,83 @@ async function checkFresh() {
   } catch { /* server unreachable: try again on the next poll */ }
 }
 
+// Find my friends: usernames from your Threads following export (or pasted), each looked up on the
+// server for a site in their bio with a feed. Four at a time; the scan keeps going if you switch views.
+const FINDER = `
+  <section class="finder">
+    <p>Find people you follow on Threads who also have a site with a feed. Threads doesn't share bio links, so this checks any website or email domain mentioned in each person's bio.</p>
+    <ol>
+      <li>In Threads: Settings → Account → Download your information. Choose JSON.</li>
+      <li>Unzip the download and pick the file with your following list (its name includes <b>following</b>).</li>
+    </ol>
+    <input type="file" id="followFile" accept=".json,application/json,text/plain">
+    <textarea id="followText" placeholder="…or paste Threads usernames, one per line" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="row"><button class="pill" id="findBtn">Find feeds</button><span class="status" id="findStatus"></span></div>
+  </section>`;
+let friends = [], friendQueue = [], friendTotal = 0;
+const following = (url) => feeds.some((f) => f.url === url);
+const friendNote = { 'no-site': 'No website in their bio', 'no-feed': 'No feed found on', 'no-profile': "Couldn't load their profile", error: 'Lookup failed' };
+const friendRow = (r) => `
+  <section class="profile">
+    <a href="${esc(r.profile)}" target="_blank" rel="noopener">${avatar(r.name || r.user, r.avatar)}</a>
+    <div class="body">
+      <div class="pname">${esc(r.name || r.user)} <a class="handle" href="${esc(r.profile)}" target="_blank" rel="noopener">@${esc(r.user)}</a></div>
+      ${r.bio ? `<div class="bio">${esc(r.bio)}</div>` : ''}
+      ${r.feeds.length ? r.feeds.map((f) => `<div class="actions"><span class="site">${esc(host(f.url))}</span>${following(f.url)
+        ? '<button class="ghost" disabled>Following</button>' : `<button class="pill" data-follow="${esc(f.url)}">Follow</button>`}</div>`).join('')
+        : `<div class="stats">${esc(friendNote[r.status] || r.status)}${r.status === 'no-feed' ? ' ' + esc(r.sites.join(', ')) : ''}</div>`}
+    </div>
+  </section>`;
+function renderFriends() {
+  if (view !== 'friends') return;
+  const done = friends.length, found = friends.filter((r) => r.feeds.length).length;
+  const status = $('#findStatus');
+  if (status) status.textContent = friendTotal ? `${friendQueue.length ? `Checked ${done} of ${friendTotal}` : `Checked ${done}`} · ${found} with a feed` : '';
+  const btn = $('#findBtn');
+  if (btn) btn.textContent = friendQueue.length ? 'Stop' : 'Find feeds';
+  // People with a feed first, in the order they were found.
+  $('#items').innerHTML = [...friends.filter((r) => r.feeds.length), ...friends.filter((r) => !r.feeds.length)].map(friendRow).join('');
+  $('#end').textContent = '';
+}
+async function findFriends() {
+  if (friendQueue.length) { friendQueue.length = 0; return renderFriends(); } // Stop
+  const file = $('#followFile').files[0];
+  const text = file ? await file.text() : $('#followText').value;
+  const { usernames } = await api('/friends/parse', { method: 'POST', body: { text } });
+  if (!usernames.length) return alert("Couldn't find any usernames in that. Pick your following file, or paste usernames one per line.");
+  friends = []; friendQueue = [...usernames]; friendTotal = usernames.length;
+  renderFriends();
+  const worker = async () => {
+    while (friendQueue.length) {
+      const user = friendQueue.shift();
+      friends.push(await api('/friends/' + encodeURIComponent(user)).catch((e) => ({ user, profile: `https://www.threads.com/@${user}`, status: 'error', error: e.message, sites: [], feeds: [] })));
+      renderFriends();
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  renderFriends();
+}
+async function followFriend(btn) {
+  btn.disabled = true;
+  try { await api('/feeds', { method: 'POST', body: { url: btn.dataset.follow, interval: 'daily' } }); }
+  catch (err) { if (!/Already following/.test(err.message)) { alert(err.message); btn.disabled = false; return; } }
+  await loadFeeds();
+}
+$('#profile').addEventListener('click', (e) => { if (e.target.id === 'findBtn') findFriends().catch((err) => alert(err.message)); });
+
 // Feeds first: posts need them to know which avatars still link somewhere.
 const reload = async () => { await loadFeeds(); await loadItems(); };
 
 // Routes: #liked, #following, #feed/<id>, anything else is Home. The back button works between them.
 function route() {
-  const [, name, id] = location.hash.match(/^#(liked|following|feed)(?:\/(\d+))?$/) || [];
+  const [, name, id] = location.hash.match(/^#(liked|following|friends|feed)(?:\/(\d+))?$/) || [];
   view = name === 'feed' && id ? 'feed' : name && name !== 'feed' ? name : 'home';
   current = view === 'feed' ? Number(id) : null;
   $('#add').hidden = view !== 'following';
-  $('#searchRow').hidden = view === 'following';
+  $('#searchRow').hidden = view === 'following' || view === 'friends';
+  $('#profile').innerHTML = view === 'friends' ? FINDER : '';
   $('#readLabel').hidden = !timeline();
+  $('#refresh').hidden = view === 'friends';
   $('#q').placeholder = view === 'liked' ? 'Search liked posts' : 'Search posts';
   $('#items').innerHTML = $('#end').innerHTML = '';
   document.body.classList.remove('menu');
@@ -567,6 +645,7 @@ async function share(btn) {
 }
 
 $('#items').onclick = async (e) => {
+  if (e.target.dataset.follow) return followFriend(e.target);
   if (await profileAction(e.target)) return;
   const like = e.target.closest('.like');
   if (like) return toggleLike(like);

@@ -40,6 +40,7 @@ src/server.js     Express app: static UI, /api routes, once-a-minute scheduler, 
 src/page.js       Serves index.html with its version (a hash of the file) stamped into a meta tag
 src/db.js         Opens SQLite, creates and migrates the schema, query helpers
 src/fetcher.js    Fetching and parsing feeds, feed discovery from a site URL, favicons, images
+src/friends.js    Find my friends: parse a Threads following export, look up each bio, find feeds
 src/mcp-tools.js  MCP tool definitions (list_feeds, get_items, get_item, mark_read)
 src/mcp.js        MCP over stdio
 src/mcp-http.js   MCP over Streamable HTTP at /mcp (stateless, bearer token)
@@ -71,6 +72,7 @@ JSON under `/api`. Errors come back as `{ error }` with status 400 (or 404).
 
 - Feeds: `GET /feeds`, `POST /feeds {url, interval}` (`url` may be a site address; the feed is discovered from its `<link rel="alternate">`), `PATCH /feeds/:id {interval?, title?}`, `DELETE /feeds/:id`, `POST /feeds/:id/refresh`, `POST /feeds/:id/read-all`, `POST /refresh` (every feed)
 - Items: `GET /items?feed=&unread=1&q=&after=&before=<ts>,<id>&limit=&offset=` (`before` pages from the last post shown), `GET /latest` (highest item id, used to detect new posts), `POST /items/:id/read {read?}`, `POST /items/read {ids, read?}` (batch)
+- Find my friends: `POST /friends/parse {text}` (a following export or pasted usernames → `{usernames}`), `GET /friends/:user` (one person: bio, sites mentioned in it, feeds found, `status`)
 - Likes: `PUT /items/:id/like`, `DELETE /items/:id/like`, `GET /likes?q=&limit=&offset=`, `DELETE /likes/:id` (by like id, which works even after the item is gone)
 
 `interval` accepts `hourly`/`daily`/`weekly` or a whole number of minutes (minimum 5).
@@ -85,7 +87,7 @@ Lists are ordered newest first by `COALESCE(published_at, fetched_at)`, with Hom
 
 There is no framework or build step. It uses small template-string render functions (`post`, `profile`, `avatar`) and event delegation on containers.
 
-- Hash routes: `#` Home, `#liked`, `#following`, `#feed/<id>`. `route()` sets `view` (and `current` for a feed) and then calls `reload()`, which loads feeds before items because posts need the feed list.
+- Hash routes: `#` Home, `#liked`, `#following`, `#friends`, `#feed/<id>`. `route()` sets `view` (and `current` for a feed) and then calls `reload()`, which loads feeds before items because posts need the feed list.
 - Sidebar: nav (Home with the unread count, Liked, Following with the feed count), then "Show read" and Refresh. On narrow screens it's hidden behind the "Menu" button.
 - Header: the view's title and, on Home and feed pages, how many unread posts are left (`showLeft()`). It counts down as posts are marked read, subtracting marks still pending or in flight from the server's per-feed counts.
 - Following: the follow form, then one `profile()` card per feed (frequency, Refresh, Mark read, Unfollow). A feed's own page shows a larger profile card above its posts.
@@ -96,6 +98,16 @@ There is no framework or build step. It uses small template-string render functi
 - Always escape user and feed content with `esc()`, and pass URLs through `safe()` (http/https only). Feed content is untrusted.
 - Installable as a home-screen app (manifest, apple-touch-icon, safe-area padding). `sw.js` is network first, so UI changes show up without bumping anything; bump `CACHE` only if you change its `SHELL` list. Form fields are 16px on narrow screens so iOS doesn't zoom in when you tap them.
 - Theming uses CSS variables on `:root`, with dark mode via `prefers-color-scheme`. Elements that use `display:grid/flex` still hide correctly thanks to the global `[hidden]` rule.
+
+## Find my friends (`src/friends.js`)
+
+An experiment to see whether the people you follow on Threads can be found as feeds. Threads has no API for who you follow and doesn't publish bio links (not via the fediverse, the public profile page or Instagram without a login), so it works only from public data:
+
+- The following list comes from the user's own data export (or pasted usernames). `parseFollowing()` walks the JSON rather than trusting one layout, because Meta changes it.
+- Each bio comes from mastodon.social's public account lookup (full bio, only for people sharing to the fediverse), else the `og:description` on `threads.com/@user` (shortened, any public profile). Use the honest aRSS user agent; don't impersonate crawlers.
+- `bioSites()` picks out links, bare domains and email domains, skipping mail providers and big platforms, then `resolveFeedUrl()` looks for a feed.
+- Bios are written by strangers, so `isPublicHost()` refuses private, loopback and link-local addresses before fetching. Redirects aren't re-checked yet.
+- The page runs lookups four at a time and keeps results in memory only. Nothing is stored until you press Follow.
 
 ## MCP
 
