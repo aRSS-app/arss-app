@@ -148,16 +148,20 @@ const toMs = (d) => {
   return Number.isNaN(t) ? null : t;
 };
 
+// Bluesky titles its feeds "@handle - Name"; the name is enough.
+export const feedTitle = (t) => (t ? String(t).replace(/^@\S+\s+-\s+(?=\S)/, '') : null);
+
 export async function fetchFeed(db, feed, now = Date.now()) {
   try {
     const parsed = await parseFeedUrl(feed.url);
     db.prepare('UPDATE feeds SET title = COALESCE(?, title), site_url = COALESCE(?, site_url), last_fetched_at = ?, last_error = NULL WHERE id = ?')
-      .run(parsed.title || null, parsed.link || null, now, feed.id);
+      .run(feedTitle(parsed.title), parsed.link || null, now, feed.id);
     const artwork = [parsed.image?.url, parsed.itunes?.image].map((u) => u && httpUrl(u)).filter(Boolean);
     if (feed.icon_url == null) {
       // Looked up once per feed; '' records "tried, none found" so we don't ask the site every fetch.
       const site = httpUrl(parsed.link) || httpUrl(feed.site_url) || new URL(feed.url).origin;
-      const icon = (await discoverIcon(site)) || artwork[0] || '';
+      // Someone's Mastodon posts: their avatar (the feed's artwork) beats the server's favicon.
+      const icon = (feed.kind === 'social' && artwork[0]) || (await discoverIcon(site)) || artwork[0] || '';
       db.prepare('UPDATE feeds SET icon_url = ? WHERE id = ?').run(icon, feed.id);
     }
     const insert = db.prepare(`

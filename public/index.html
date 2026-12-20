@@ -84,6 +84,13 @@
   .finder textarea { min-height:90px; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:inherit; font:inherit; resize:vertical; }
   .finder .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
   .finder .status { color:var(--muted); font-size:14px; }
+  .finder h3 { margin:6px 0 0; font-size:15px; }
+  .finder input[type=text] { padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); min-width:0; }
+  .profile .opt { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+  .profile .opt b { font-size:13px; font-weight:600; min-width:64px; }
+  .profile .handles { display:flex; flex-wrap:wrap; gap:2px 10px; font-size:13px; }
+  .profile .handles a { color:var(--muted); }
+  .profile .handles a:hover { color:var(--accent); }
 
   /* Avatars: the site's favicon in a circle, or its initial if it has none */
   .avatar { flex:none; width:44px; height:44px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--hover); border:1px solid var(--line); font-weight:700; font-size:18px; color:#fff; }
@@ -116,6 +123,8 @@
   .post h2 { font-size:21px; line-height:1.25; font-weight:800; letter-spacing:-.2px; margin:4px 0 0; overflow-wrap:anywhere; }
   .post h2 a:hover { text-decoration:underline; }
   .post p { margin:6px 0 0; overflow-wrap:anywhere; }
+  /* Social posts (Mastodon, Bluesky) have no title: the words are the post. */
+  .post p.say { margin-top:4px; font-size:16px; white-space:pre-line; }
   .post .media { display:block; margin-top:12px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--hover); }
   .post .media img { display:block; width:100%; max-height:420px; object-fit:cover; }
   /* An image too small to fill the column sits beside the title as a square thumbnail instead of being stretched. */
@@ -172,6 +181,7 @@
   <p class="strap">No algorithms. Just the people you follow, newest first.</p>
   <nav id="nav">
     <a href="#" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span class="name">Home</span><span class="count" id="homeCount"></span></a>
+    <a href="#social" data-view="social"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/></svg><span class="name">Social</span></a>
     <a href="#liked" data-view="liked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.6C1.5 7.6 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.5 3.1 4.3 6.4-1.8 5-9.3 9.6-9.3 9.6z"/></svg><span class="name">Liked</span></a>
     <a href="#following" data-view="following"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-3.9 3.1-6 7-6s7 2.1 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5c2 .7 3.5 2.4 3.5 5.5"/></svg><span class="name">Following</span><span class="count" id="followCount"></span></a>
     <a href="#friends" data-view="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 6 6"/></svg><span class="name">Find my friends</span></a>
@@ -223,7 +233,7 @@ const api = async (path, opts = {}) => {
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 };
-const PAGE = 50, POST_LENGTH = 140;
+const PAGE = 50, POST_LENGTH = 140, SAY_LENGTH = 600;
 const POLL_MS = 60_000, NEW_MAX = 100;
 // view: 'home', 'liked', 'following' or 'feed' (with `current` set to the feed's id).
 // `cursor` is the sort time and id of the last post shown, for "Show older posts".
@@ -232,7 +242,11 @@ const TICKS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12.5l4.
 const SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>';
 const seenTitle = (read) => read ? 'Read. Tap to mark as unread' : 'Unread. Tap to mark as read';
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.6C1.5 7.6 3.6 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.4 0 5.5 3.1 4.3 6.4-1.8 5-9.3 9.6-9.3 9.6z"/></svg>';
-const timeline = () => view === 'home' || view === 'feed';
+// Timelines: Home (blogs and sites), Social (Mastodon and Bluesky posts) and a feed's own page.
+const timeline = () => view === 'home' || view === 'social' || view === 'feed';
+const activeFeed = () => view === 'feed' && feeds.find((f) => f.id === current);
+// Social posts are a stream to skim, so only blog timelines track what you've read.
+const tracked = () => view === 'home' || (view === 'feed' && activeFeed()?.kind !== 'social');
 
 const label = (m) => m === 60 ? 'hourly' : m === 1440 ? 'daily' : m === 10080 ? 'weekly' : `every ${m} min`;
 const full = (ms) => ms ? new Date(ms).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'never';
@@ -271,14 +285,14 @@ const profile = (f, big = false) => {
       <div class="body">
         ${big ? `<div class="pname">${esc(name)}</div>` : `<a class="pname" href="#feed/${f.id}">${esc(name)}</a>`}
         <div class="site"><a href="${esc(site)}" target="_blank" rel="noopener">${esc(host(site))} ↗</a></div>
-        <div class="stats"><span><b>${f.item_count}</b> posts</span><span><b>${f.unread_count}</b> unread</span><span>Last checked ${full(f.last_fetched_at)}</span></div>
+        <div class="stats"><span><b>${f.item_count}</b> posts</span>${f.kind === 'social' ? '' : `<span><b>${f.unread_count}</b> unread</span>`}<span>Last checked ${full(f.last_fetched_at)}</span></div>
         ${f.last_error ? `<div class="err">${esc(f.last_error)}</div>` : ''}
         <div class="actions">
           <select data-interval="${f.id}" aria-label="Check frequency">
             ${[['60','Check hourly'],['1440','Check daily'],['10080','Check weekly']].map(([v, n]) => `<option value="${v}" ${f.interval_minutes == v ? 'selected' : ''}>${n}</option>`).join('')}
             ${[60,1440,10080].includes(f.interval_minutes) ? '' : `<option selected value="${f.interval_minutes}">Check ${label(f.interval_minutes)}</option>`}
           </select>
-          <button class="ghost" data-refresh="${f.id}">Refresh</button><button class="ghost" data-readall="${f.id}">Mark read</button><button class="ghost danger" data-del="${f.id}">Unfollow</button>
+          <button class="ghost" data-refresh="${f.id}">Refresh</button>${f.kind === 'social' ? '' : `<button class="ghost" data-readall="${f.id}">Mark read</button>`}<button class="ghost danger" data-del="${f.id}">Unfollow</button>
         </div>
       </div>
     </section>`;
@@ -293,8 +307,9 @@ async function loadFeeds() {
   feeds = fresh;
   unsynced = unsynced.filter((m) => m.at > asOf);
   const active = view === 'feed' && feeds.find((f) => f.id === current);
-  $('#heading').textContent = active ? (active.title || host(active.url)) : { home: 'Home', liked: 'Liked', following: 'Following', friends: 'Find my friends' }[view] || '';
+  $('#heading').textContent = active ? (active.title || host(active.url)) : { home: 'Home', liked: 'Liked', following: 'Following', friends: 'Find my friends', social: 'Social' }[view] || '';
   showLeft();
+  $('#readLabel').hidden = !tracked();
   $('#followCount').textContent = feeds.length || '';
   for (const a of $('#nav').children) a.classList.toggle('active', a.dataset.view === view);
   if (view !== 'friends') $('#profile').innerHTML = active ? profile(active, true) : '';
@@ -313,15 +328,20 @@ const post = (i) => {
   const link = safe(i.link);
   // A liked post from a feed you've since unfollowed has nowhere to link to.
   const feed = feeds.some((f) => f.id === i.feed_id) ? `data-feed="${i.feed_id}"` : '';
+  // Mastodon and Bluesky posts (and untitled blog notes) read like social posts: the words, not a headline.
+  const social = i.feed_kind === 'social' || !i.title;
+  const words = social && (i.summary || plain(i.content)).trim();
+  const say = words && (Array.from(words).length > SAY_LENGTH ? Array.from(words).slice(0, SAY_LENGTH).join('').trimEnd() + '…' : words);
+  const seen = i.id != null && i.feed_kind !== 'social';
   return `
-    <article class="post ${i.read ? 'read' : ''}" data-id="${i.id ?? ''}" data-fid="${i.feed_id}" ${i.like_id ? `data-like="${i.like_id}"` : ''}>
+    <article class="post ${i.read && seen ? 'read' : ''}" data-id="${seen ? i.id : ''}" data-item="${i.id ?? ''}" data-fid="${i.feed_id}" ${i.like_id ? `data-like="${i.like_id}"` : ''}>
       <span ${feed} title="${feed ? `Show only ${esc(name)}` : ''}">${avatar(name, i.feed_icon)}</span>
       <div class="body">
         <div class="who"><span class="owner" ${feed}>${esc(name)}</span><span class="host">${esc(site)}</span><span>·</span><time datetime="${new Date(ts).toISOString()}" title="${esc(full(ts))}">${when(ts)}</time></div>
-        <h2><a href="${esc(link)}" target="_blank" rel="noopener">${esc(i.title || '(untitled)')}</a></h2>
-        ${text ? `<p>${esc(text)}</p>` : ''}
+        ${social ? `<p class="say">${esc(say || '(no text)')}</p>` : `<h2><a href="${esc(link)}" target="_blank" rel="noopener">${esc(i.title)}</a></h2>
+        ${text ? `<p>${esc(text)}</p>` : ''}`}
         ${safe(i.image) ? `<a class="media" href="${esc(link)}" target="_blank" rel="noopener"><img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ''}
-        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button>${link ? `<button class="share" aria-label="Share" title="Share">${SHARE}</button>` : ''}${i.id != null ? `<button class="seen" aria-pressed="${!!i.read}" aria-label="Read" title="${seenTitle(i.read)}">${TICKS}</button>` : ''}${i.author ? `<span>${esc(i.author)}</span>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">View on ${esc(host(link) || site)} ↗</a></div>
+        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button>${link ? `<button class="share" aria-label="Share" title="Share">${SHARE}</button>` : ''}${seen ? `<button class="seen" aria-pressed="${!!i.read}" aria-label="Read" title="${seenTitle(i.read)}">${TICKS}</button>` : ''}${i.author ? `<span>${esc(i.author)}</span>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener">View on ${esc(host(link) || site)} ↗</a></div>
       </div>
     </article>`;
 };
@@ -332,9 +352,10 @@ async function loadItems(more = false) {
   await flushRead();
   if (!more) { shown = 0; cursor = null; latest = await api('/latest').then((r) => r.id, () => null); showFresh(0, 0); }
   // Read posts are hidden unless "Show read" is ticked. A search covers read posts too.
-  const hideRead = timeline() && !$('#showRead').checked && !$('#q').value;
+  const hideRead = tracked() && !$('#showRead').checked && !$('#q').value;
   const p = new URLSearchParams({ limit: PAGE });
   if (view === 'feed') p.set('feed', current);
+  if (view === 'home' || view === 'social') p.set('kind', view === 'home' ? 'blog' : 'social');
   if (hideRead) p.set('unread', '1');
   if ($('#q').value) p.set('q', $('#q').value);
   // Liked pages by offset. Timelines page by position, because posts marked read while you scroll
@@ -351,13 +372,15 @@ async function loadItems(more = false) {
   shown += items.length;
   const last = items.at(-1);
   if (last) cursor = `${last.published_at ?? last.fetched_at},${last.id}`;
-  if (timeline()) for (const a of $('#items').querySelectorAll('article:not(.read)')) passed.observe(a);
-  const unread = timeline() && $('#items').querySelector('article:not(.read)');
+  if (tracked()) for (const a of $('#items').querySelectorAll('article:not(.read)')) passed.observe(a);
+  const unread = tracked() && $('#items').querySelector('article:not(.read)');
   $('#end').innerHTML = items.length === PAGE ? '<button class="ghost" id="more">Show older posts</button>'
+    : shown && !tracked() ? "That's everything."
     : shown ? `That's everything. You're all caught up.${unread ? ' <button class="ghost" id="readAll">Mark these as read</button>' : ''}`
     : view === 'liked' ? ($('#q').value ? 'No liked posts match that search.' : 'Nothing liked yet. Tap the heart on a post to keep it here.')
     : $('#q').value ? 'No posts match that search.'
     : hideRead && feeds.length ? "You're all caught up. Tick Show read to see posts you've already read."
+    : view === 'social' ? "Nothing here yet. Follow people's Mastodon or Bluesky posts from Find my friends."
     : 'Nothing here yet. Follow a feed to get started.';
 }
 
@@ -367,13 +390,13 @@ function showLeft() {
   const net = new Map();
   for (const m of [...pending.values(), ...unsynced]) net.set(m.feed, (net.get(m.feed) ?? 0) + (m.read ? -1 : 1));
   const unread = (f) => Math.max(0, f.unread_count + (net.get(f.id) ?? 0));
-  const total = feeds.reduce((n, f) => n + unread(f), 0);
+  const total = feeds.filter((f) => f.kind !== 'social').reduce((n, f) => n + unread(f), 0);
   const active = view === 'feed' && feeds.find((f) => f.id === current);
   const left = active ? unread(active) : total;
   $('#homeCount').textContent = total || '';
   const el = $('#left');
   // A search lists matches, not the whole view, so a count beside it would mislead.
-  el.hidden = !timeline() || (view === 'feed' && !active) || !!$('#q').value;
+  el.hidden = !tracked() || (view === 'feed' && !active) || !!$('#q').value;
   el.classList.toggle('done', !left);
   el.textContent = left ? `${left.toLocaleString('en-GB')} unread` : 'All read';
 }
@@ -434,7 +457,7 @@ const markShown = () => {
 };
 // The last few posts can't scroll off the top, so reaching the end by scrolling counts as reading them.
 new IntersectionObserver(([e]) => {
-  if (e.isIntersecting && timeline() && scrollY > 0 && !$('#more')) markShown();
+  if (e.isIntersecting && tracked() && scrollY > 0 && !$('#more')) markShown();
 }).observe($('#end'));
 
 // New posts since the timeline was last loaded: `all` goes in the tab title, `here` (those matching
@@ -450,9 +473,10 @@ async function checkFresh() {
   try {
     const all = (await api(`/items?after=${latest}&limit=${NEW_MAX}`)).length;
     let here = timeline() ? all : 0;
-    if (here && (view === 'feed' || $('#q').value)) {
+    if (here) {
       const p = new URLSearchParams({ after: latest, limit: NEW_MAX });
       if (view === 'feed') p.set('feed', current);
+      if (view === 'home' || view === 'social') p.set('kind', view === 'home' ? 'blog' : 'social');
       if ($('#q').value) p.set('q', $('#q').value);
       here = (await api('/items?' + p)).length;
     }
@@ -460,57 +484,119 @@ async function checkFresh() {
   } catch { /* server unreachable: try again on the next poll */ }
 }
 
-// Find my friends: usernames from your Threads following export (or pasted), each looked up on the
-// server for a site in their bio with a feed. Four at a time; the scan keeps going if you switch views.
+// Find my friends: the people you follow on Threads, Mastodon and Bluesky, merged into one card each
+// (matched by username), with their blog and their Mastodon and Bluesky posts to follow.
+// Threads people are looked up on the server, four at a time; the scan keeps going if you switch views.
 const FINDER = `
   <section class="finder">
-    <p>Find people you follow on Threads who also have a site with a feed. Threads doesn't share bio links, so this checks any website or email domain mentioned in each person's bio, then their Mastodon and Bluesky profiles if they use the same username there.</p>
+    <p>Find the people you follow elsewhere and follow their blogs here, or their Mastodon and Bluesky posts on the Social timeline. Use any or all of these. Nothing is shared or stored until you press Follow.</p>
+    <h3>Threads</h3>
     <ol>
       <li>In Threads: Settings → Account → Download your information. Choose JSON.</li>
       <li>Unzip the download and pick the file with your following list (its name includes <b>following</b>).</li>
     </ol>
     <input type="file" id="followFile" accept=".json,application/json,text/plain">
     <textarea id="followText" placeholder="…or paste Threads usernames, one per line" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
-    <div class="row"><button class="pill" id="findBtn">Find feeds</button><span class="status" id="findStatus"></span></div>
+    <p>Threads doesn't share bio links, so for blogs this checks any website or email domain in each person's bio, then their Mastodon and Bluesky profiles if they use the same username there.</p>
+    <h3>Mastodon</h3>
+    <input type="text" id="mastoHandle" placeholder="Your handle, like @you@mastodon.social" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p>Most servers only share who you follow with signed-in people. If yours does, export your follows (Preferences → Import and export → Data export → Follows) and pick the CSV:</p>
+    <input type="file" id="mastoFile" accept=".csv,text/csv,text/plain">
+    <h3>Bluesky</h3>
+    <input type="text" id="bskyHandle" placeholder="Your handle, like you.bsky.social" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div class="row"><button class="pill" id="findBtn">Find people</button><span class="status" id="findStatus"></span></div>
   </section>`;
-let friends = [], friendQueue = [], friendTotal = 0;
+// key → person: { threads (lookup result), mastodon, bluesky, done }. A person is reachable by several keys.
+let people = new Map(), friendQueue = [], friendTotal = 0, friendDone = 0, friendErrors = [];
+const keyOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// Bluesky handles can be a domain ("jane.example"): match on the whole thing or its first part.
+const keysFor = (network, p) => network === 'bluesky' && !p.handle.endsWith('.bsky.social')
+  ? [keyOf(p.handle), keyOf(p.handle.split('.')[0])] : [keyOf(p.user)];
+function addPerson(network, p) {
+  const keys = keysFor(network, p).filter(Boolean);
+  let person = keys.map((k) => people.get(k)).find(Boolean);
+  if (!person) person = {};
+  // A same-username guess from a Threads lookup never replaces an account you actually follow.
+  if (!person[network] || (person[network].guess && !p.guess)) person[network] = p;
+  for (const k of keys) people.set(k, person);
+  return person;
+}
 const following = (url) => feeds.some((f) => f.url === url);
-const friendNote = { 'no-site': 'No website found in their bio or profiles', 'no-feed': 'No feed found on', 'no-profile': "Couldn't load their profile", error: 'Lookup failed' };
-const friendRow = (r) => `
+const followBtn = (url, kind = '', icon = '') => following(url) ? '<button class="ghost" disabled>Following</button>'
+  : `<button class="pill" data-follow="${esc(url)}" data-kind="${kind}" data-icon="${esc(safe(icon))}">Follow</button>`;
+const friendNote = { 'no-site': 'No website found', 'no-feed': 'No feed found on', 'no-profile': "Couldn't load their Threads profile", error: 'Lookup failed' };
+function friendRow(person) {
+  const { threads: t, mastodon: m, bluesky: b } = person;
+  const name = t?.name || m?.name || b?.name || t?.user || m?.user || b?.handle;
+  const pic = t?.avatar || b?.avatar || m?.avatar;
+  const link = (href, label, title = '') => `<a href="${esc(safe(href))}" target="_blank" rel="noopener" title="${esc(title)}">${esc(label)}</a>`;
+  const guess = (x) => x.guess ? ' (same username)' : '';
+  const blog = t?.feeds?.length ? t.feeds.map((f) => `<div class="opt"><b>Blog</b><span class="site">${esc(host(f.url))}</span>${
+      f.via && f.via !== 'Threads bio' ? `<a class="via" href="${esc(safe(f.profile))}" target="_blank" rel="noopener" title="Found on their ${esc(f.via)} profile with the same username">via ${esc(f.via)}</a>` : ''}${followBtn(f.url)}</div>`).join('')
+    : t?.status ? `<div class="stats">${esc(friendNote[t.status] || t.status)}${t.status === 'no-feed' ? ' ' + esc(t.sites.join(', ')) : ''}</div>` : '';
+  const social = (x, label) => x?.rss ? `<div class="opt"><b>${label}</b><span class="site">${esc(x.handle)}${guess(x)}</span>${followBtn(x.rss, 'social', x.avatar)}</div>` : '';
+  return `
   <section class="profile">
-    <a href="${esc(r.profile)}" target="_blank" rel="noopener">${avatar(r.name || r.user, r.avatar)}</a>
+    ${avatar(name, pic)}
     <div class="body">
-      <div class="pname">${esc(r.name || r.user)} <a class="handle" href="${esc(r.profile)}" target="_blank" rel="noopener">@${esc(r.user)}</a></div>
-      ${r.bio ? `<div class="bio">${esc(r.bio)}</div>` : ''}
-      ${r.feeds.length ? r.feeds.map((f) => `<div class="actions"><span class="site">${esc(host(f.url))}</span>${f.via && f.via !== 'Threads bio' ? `<a class="via" href="${esc(safe(f.profile))}" target="_blank" rel="noopener" title="Found on their ${esc(f.via)} profile with the same username">via ${esc(f.via)}</a>` : ''}${following(f.url)
-        ? '<button class="ghost" disabled>Following</button>' : `<button class="pill" data-follow="${esc(f.url)}">Follow</button>`}</div>`).join('')
-        : `<div class="stats">${esc(friendNote[r.status] || r.status)}${r.status === 'no-feed' ? ' ' + esc(r.sites.join(', ')) : ''}</div>`}
+      <div class="pname">${esc(name)}</div>
+      <div class="handles">${[t && link(t.profile, `Threads @${t.user}`), m && link(m.profile, `Mastodon ${m.handle}`, guess(m).trim()), b && link(b.profile, `Bluesky @${b.handle}`, guess(b).trim())].filter(Boolean).join('')}</div>
+      ${t?.bio || b?.bio || m?.bio ? `<div class="bio">${esc(t?.bio || b?.bio || m?.bio)}</div>` : ''}
+      ${blog}${social(m, 'Mastodon')}${social(b, 'Bluesky')}
     </div>
   </section>`;
+}
+let renderQueued = false;
 function renderFriends() {
-  if (view !== 'friends') return;
-  const done = friends.length, found = friends.filter((r) => r.feeds.length).length;
-  const status = $('#findStatus');
-  if (status) status.textContent = friendTotal ? `${friendQueue.length ? `Checked ${done} of ${friendTotal}` : `Checked ${done}`} · ${found} with a feed` : '';
-  const btn = $('#findBtn');
-  if (btn) btn.textContent = friendQueue.length ? 'Stop' : 'Find feeds';
-  // People with a feed first, in the order they were found.
-  $('#items').innerHTML = [...friends.filter((r) => r.feeds.length), ...friends.filter((r) => !r.feeds.length)].map(friendRow).join('');
-  $('#end').textContent = '';
+  if (view !== 'friends' || renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    if (view !== 'friends') return;
+    const list = [...new Set(people.values())];
+    const blogs = list.filter((p) => p.threads?.feeds?.length).length;
+    const count = (n) => list.filter((p) => p[n]?.rss && !p[n].guess).length;
+    const status = $('#findStatus');
+    if (status) status.textContent = [
+      friendTotal && (friendQueue.length || friendDone < friendTotal ? `Threads: checked ${friendDone} of ${friendTotal}` : `Threads: ${friendTotal}`),
+      count('mastodon') && `Mastodon: ${count('mastodon')}`, count('bluesky') && `Bluesky: ${count('bluesky')}`,
+      friendTotal && `${blogs} blog${blogs === 1 ? '' : 's'} found`, ...friendErrors,
+    ].filter(Boolean).join(' · ');
+    const btn = $('#findBtn');
+    if (btn) btn.textContent = friendQueue.length ? 'Stop' : 'Find people';
+    // Blogs first, then people found on more than one network, then everyone else.
+    const rank = (p) => (p.threads?.feeds?.length ? 0 : ['threads', 'mastodon', 'bluesky'].filter((n) => p[n]).length > 1 ? 1 : 2);
+    $('#items').innerHTML = list.map((p, i) => [rank(p), i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , p]) => friendRow(p)).join('');
+    $('#end').textContent = '';
+  });
 }
 async function findFriends() {
   if (friendQueue.length) { friendQueue.length = 0; return renderFriends(); } // Stop
-  const file = $('#followFile').files[0];
+  const file = $('#followFile').files[0], mFile = $('#mastoFile').files[0];
   const text = file ? await file.text() : $('#followText').value;
+  const mHandle = $('#mastoHandle').value.trim(), bHandle = $('#bskyHandle').value.trim();
+  if (!text.trim() && !mFile && !mHandle && !bHandle) return alert('Add your Threads following file, your Mastodon handle or export, or your Bluesky handle.');
+  people = new Map(); friendQueue = []; friendTotal = friendDone = 0; friendErrors = [];
+  renderFriends();
+  // Mastodon and Bluesky lists come back in one go each; a failure is shown without stopping the rest.
+  const list = (name, req) => req.then((r) => { for (const p of r.people) addPerson(name, p); }, (e) => { friendErrors.push(e.message); }).finally(renderFriends);
+  await Promise.all([
+    (mFile || mHandle) && list('mastodon', api('/friends/mastodon', { method: 'POST', body: mFile ? { csv: await mFile.text() } : { handle: mHandle } })),
+    bHandle && list('bluesky', api('/friends/bluesky?handle=' + encodeURIComponent(bHandle))),
+  ]);
+  if (!text.trim()) return renderFriends();
   const { usernames } = await api('/friends/parse', { method: 'POST', body: { text } });
-  if (!usernames.length) return alert("Couldn't find any usernames in that. Pick your following file, or paste usernames one per line.");
-  friends = []; friendQueue = [...usernames]; friendTotal = usernames.length;
+  if (!usernames.length) { friendErrors.push("Couldn't find any Threads usernames in that"); return renderFriends(); }
+  friendQueue = [...usernames]; friendTotal = usernames.length;
   renderFriends();
   const worker = async () => {
     while (friendQueue.length) {
       const user = friendQueue.shift();
-      friends.push(await api('/friends/' + encodeURIComponent(user)).catch((e) => ({ user, profile: `https://www.threads.com/@${user}`, status: 'error', error: e.message, sites: [], feeds: [] })));
-      renderFriends();
+      const r = await api('/friends/' + encodeURIComponent(user)).catch((e) => ({ user, profile: `https://www.threads.com/@${user}`, status: 'error', error: e.message, sites: [], feeds: [] }));
+      const person = addPerson('threads', r);
+      for (const n of ['mastodon', 'bluesky']) if (r[n]) addPerson(n, r[n]);
+      friendDone++;
+      renderFriends(person);
     }
   };
   await Promise.all(Array.from({ length: 4 }, worker));
@@ -518,7 +604,9 @@ async function findFriends() {
 }
 async function followFriend(btn) {
   btn.disabled = true;
-  try { await api('/feeds', { method: 'POST', body: { url: btn.dataset.follow, interval: 'daily' } }); }
+  const { follow: url, kind, icon } = btn.dataset;
+  // Social posts come thick and fast, so check those hourly.
+  try { await api('/feeds', { method: 'POST', body: { url, kind, icon, interval: kind === 'social' ? 'hourly' : 'daily' } }); }
   catch (err) { if (!/Already following/.test(err.message)) { alert(err.message); btn.disabled = false; return; } }
   await loadFeeds();
 }
@@ -529,13 +617,13 @@ const reload = async () => { await loadFeeds(); await loadItems(); };
 
 // Routes: #liked, #following, #feed/<id>, anything else is Home. The back button works between them.
 function route() {
-  const [, name, id] = location.hash.match(/^#(liked|following|friends|feed)(?:\/(\d+))?$/) || [];
+  const [, name, id] = location.hash.match(/^#(social|liked|following|friends|feed)(?:\/(\d+))?$/) || [];
   view = name === 'feed' && id ? 'feed' : name && name !== 'feed' ? name : 'home';
   current = view === 'feed' ? Number(id) : null;
   $('#add').hidden = view !== 'following';
   $('#searchRow').hidden = view === 'following' || view === 'friends';
   $('#profile').innerHTML = view === 'friends' ? FINDER : '';
-  $('#readLabel').hidden = !timeline();
+  $('#readLabel').hidden = !tracked();
   $('#refresh').hidden = view === 'friends';
   $('#q').placeholder = view === 'liked' ? 'Search liked posts' : 'Search posts';
   $('#items').innerHTML = $('#end').innerHTML = '';
@@ -610,7 +698,7 @@ async function toggleLike(btn) {
   }
   btn.setAttribute('aria-pressed', on);
   btn.classList.toggle('pop', on);
-  try { await api(`/items/${a.dataset.id}/like`, { method: on ? 'PUT' : 'DELETE' }); }
+  try { await api(`/items/${a.dataset.item}/like`, { method: on ? 'PUT' : 'DELETE' }); }
   catch (err) { btn.setAttribute('aria-pressed', !on); alert(err.message); }
 }
 

@@ -58,7 +58,7 @@ test/             node:test tests
 
 ## Data model (`src/db.js`)
 
-- `feeds`: one row per subscription. `interval_minutes` is how often it's fetched. `last_error` holds the last fetch failure.
+- `feeds`: one row per subscription. `interval_minutes` is how often it's fetched. `last_error` holds the last fetch failure. `kind` is NULL for a blog or site and `'social'` for someone's Mastodon or Bluesky posts, which go on the Social timeline instead of Home.
 - `items`: posts, unique on `(feed_id, guid)`. `read` is 0/1. Deleting a feed (unfollowing) **cascades and deletes its items**.
 - `likes`: liked posts. Each row is a **copy** of the post and its feed (title, link, summary, image, feed name/icon…), so likes survive unfollowing. `item_id` links back to the live item and becomes NULL when the item is deleted (`ON DELETE SET NULL`).
 
@@ -71,8 +71,9 @@ The web server and the stdio MCP process can open the same file at once (WAL mod
 JSON under `/api`. Errors come back as `{ error }` with status 400 (or 404).
 
 - Feeds: `GET /feeds`, `POST /feeds {url, interval}` (`url` may be a site address; the feed is discovered from its `<link rel="alternate">`), `PATCH /feeds/:id {interval?, title?}`, `DELETE /feeds/:id`, `POST /feeds/:id/refresh`, `POST /feeds/:id/read-all`, `POST /refresh` (every feed)
-- Items: `GET /items?feed=&unread=1&q=&after=&before=<ts>,<id>&limit=&offset=` (`before` pages from the last post shown), `GET /latest` (highest item id, used to detect new posts), `POST /items/:id/read {read?}`, `POST /items/read {ids, read?}` (batch)
-- Find my friends: `POST /friends/parse {text}` (a following export or pasted usernames → `{usernames}`), `GET /friends/:user` (one person: bio, sites mentioned in it, feeds found, `status`)
+- Items: `GET /items?feed=&kind=blog|social&unread=1&q=&after=&before=<ts>,<id>&limit=&offset=` (`before` pages from the last post shown), `GET /latest` (highest item id, used to detect new posts), `POST /items/:id/read {read?}`, `POST /items/read {ids, read?}` (batch)
+- Find my friends: `POST /friends/parse {text}` (a Threads following export or pasted usernames → `{usernames}`), `GET /friends/:user` (one Threads person: bio, sites, blog feeds found, `status`, plus `mastodon`/`bluesky` accounts with the same username), `POST /friends/mastodon {handle} | {csv}` and `GET /friends/bluesky?handle=` (who you follow there → `{people}`, each with an `rss` feed of their posts)
+- `POST /feeds` also takes `kind: 'social'` and `icon` (the person's avatar) for a Mastodon or Bluesky feed
 - Likes: `PUT /items/:id/like`, `DELETE /items/:id/like`, `GET /likes?q=&limit=&offset=`, `DELETE /likes/:id` (by like id, which works even after the item is gone)
 
 `interval` accepts `hourly`/`daily`/`weekly` or a whole number of minutes (minimum 5).
@@ -87,7 +88,7 @@ Lists are ordered newest first by `COALESCE(published_at, fetched_at)`, with Hom
 
 There is no framework or build step. It uses small template-string render functions (`post`, `profile`, `avatar`) and event delegation on containers.
 
-- Hash routes: `#` Home, `#liked`, `#following`, `#friends`, `#feed/<id>`. `route()` sets `view` (and `current` for a feed) and then calls `reload()`, which loads feeds before items because posts need the feed list.
+- Hash routes: `#` Home, `#liked`, `#social`, `#following`, `#friends`, `#feed/<id>`. `route()` sets `view` (and `current` for a feed) and then calls `reload()`, which loads feeds before items because posts need the feed list.
 - Sidebar: nav (Home with the unread count, Liked, Following with the feed count), then "Show read" and Refresh. On narrow screens it's hidden behind the "Menu" button.
 - Header: the view's title and, on Home and feed pages, how many unread posts are left (`showLeft()`). It counts down as posts are marked read, subtracting marks still pending or in flight from the server's per-feed counts.
 - Following: the follow form, then one `profile()` card per feed (frequency, Refresh, Mark read, Unfollow). A feed's own page shows a larger profile card above its posts.
@@ -109,6 +110,16 @@ An experiment to see whether the people you follow on Threads can be found as fe
 - If the Threads bio leads to no feed, the same username is tried on mastodon.social (profile links, `rel="me"`-verified ones first, then the bio) and Bluesky (`<user>.bsky.social`'s description). It may be a different person, so each feed carries `via` and the page shows it.
 - Bios are written by strangers, so `isPublicHost()` refuses private, loopback and link-local addresses before fetching. Redirects aren't re-checked yet.
 - The page runs lookups four at a time and keeps results in memory only. Nothing is stored until you press Follow.
+
+## Social timeline
+
+Mastodon and Bluesky both publish anyone's public posts as RSS (`https://<server>/@user.rss`, `https://bsky.app/profile/<did>/rss`; the DID survives handle changes), so following someone there is just a feed with `kind = 'social'`. Threads has no feeds, not even through the fediverse.
+
+- Home asks for `kind=blog`, Social for `kind=social`. Social has no read tracking (`tracked()` is false): no dots, no unread counts, nothing to mark read. Home's unread count leaves social feeds out.
+- `post()` draws Mastodon and Bluesky posts, and untitled blog notes, as the words themselves (`.say`) rather than a headline and excerpt.
+- Find my friends merges people by username across the Threads export, your Mastodon follows and your Bluesky follows (`addPerson()`), one card each with Blog / Mastodon / Bluesky to follow separately. Same-username matches found by a Threads lookup are marked as a guess.
+- Following lists: Bluesky's is public (`app.bsky.graph.getFollows`). Most Mastodon servers, mastodon.social included, now hide it from anyone not signed in, so the Mastodon follows CSV export is the reliable route.
+- mastodon.social allows about 300 unauthenticated requests per 5 minutes, and each Threads lookup uses two, so a long Threads list can run into it. Lookups then miss the Mastodon parts rather than failing.
 
 ## MCP
 
