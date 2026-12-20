@@ -1,5 +1,13 @@
 [
   {
+    "title": "Find my friends: look for feeds from people you follow on Threads",
+    "summary": "New experimental Find my friends page: give it the following list from your Threads data export and it looks for a website with a feed in each person's bio, so you can follow them in aRSS with one tap. Threads doesn't share bio links, so it can only find sites people mention in their bio text.",
+    "date": "2026-12-20T12:30:46Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/13",
+    "number": 13,
+    "commit": "cfc20ae"
+  },
+  {
     "title": "Show unread posts left in the header; move Show read and Refresh to the menu",
     "summary": "The top of the timeline now shows how many unread posts are left, counting down as you read, and stays pinned to the top on phones. Show read and Refresh have moved to the menu to make room.",
     "date": "2026-12-20T06:25:48Z",
