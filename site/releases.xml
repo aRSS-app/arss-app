@@ -7,7 +7,14 @@
     <description>What's new in aRSS, the self-hosted RSS reader with a social-style timeline.</description>
     <language>en-gb</language>
     <image><url>https://arss.app/img/arss-icon.png</url><title>aRSS release notes</title><link>https://arss.app/</link></image>
-    <lastBuildDate>Sun, 20 Dec 2026 12:30:46 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 12:31:01 GMT</lastBuildDate>
+    <item>
+      <title>Social timeline: follow people&#39;s Mastodon and Bluesky posts</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/14</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/14</guid>
+      <pubDate>Sun, 20 Dec 2026 12:31:01 GMT</pubDate>
+      <description>New experimental Social timeline: follow people&#39;s Mastodon and Bluesky posts in their own timeline, separate from the blogs on Home. Find my friends can now bring in who you follow on Bluesky and Mastodon, and shows each person once with their blog and social accounts side by side.</description>
+    </item>
     <item>
       <title>Find my friends: look for feeds from people you follow on Threads</title>
       <link>https://github.com/aRSS-app/arss-app/pull/13</link>

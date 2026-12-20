@@ -1,5 +1,13 @@
 [
   {
+    "title": "Social timeline: follow people's Mastodon and Bluesky posts",
+    "summary": "New experimental Social timeline: follow people's Mastodon and Bluesky posts in their own timeline, separate from the blogs on Home. Find my friends can now bring in who you follow on Bluesky and Mastodon, and shows each person once with their blog and social accounts side by side.",
+    "date": "2026-12-20T12:31:01Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/14",
+    "number": 14,
+    "commit": "1ccfccf"
+  },
+  {
     "title": "Find my friends: look for feeds from people you follow on Threads",
     "summary": "New experimental Find my friends page: give it the following list from your Threads data export and it looks for a website with a feed in each person's bio, so you can follow them in aRSS with one tap. Threads doesn't share bio links, so it can only find sites people mention in their bio text.",
     "date": "2026-12-20T12:30:46Z",
