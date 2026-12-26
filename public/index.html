@@ -139,7 +139,6 @@
   .like[aria-pressed=true] { color:var(--like); }
   .like[aria-pressed=true] svg { fill:currentColor; }
   .like.pop svg { animation:pop .3s ease-out; }
-  .open { margin-left:auto; margin-right:-8px; }
   .share:hover, .open:hover { color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); }
   /* A bubble beside the button you tapped, e.g. "Link copied". Tooltips never show on touchscreens. */
   #toast { position:absolute; top:50%; transform:translateY(-50%); z-index:5; padding:6px 12px; border-radius:14px; background:var(--fg); color:var(--bg); font-size:13px; line-height:1.3; overflow-wrap:anywhere; box-shadow:0 6px 18px -6px rgba(0, 0, 0, .45); animation:toastIn .15s ease-out; }
@@ -147,7 +146,7 @@
   @keyframes toastIn { from { opacity:0; margin-left:-6px; } }
   @keyframes pop { 50% { transform:scale(1.3); } }
   /* Read state, like a messaging app: a blue dot while unread, a double tick once read. Tap to switch. */
-  .seen { display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; margin:-8px -6px; border:0; border-radius:50%; background:transparent; color:var(--accent); }
+  .seen { display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; margin:-8px -6px -8px auto; border:0; border-radius:50%; background:transparent; color:var(--accent); }
   .seen::before { content:''; width:9px; height:9px; border-radius:50%; background:currentColor; }
   .seen svg { display:none; width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
   .seen:hover { background:color-mix(in srgb, var(--accent) 12%, transparent); }
@@ -342,7 +341,7 @@ const post = (i) => {
         ${social ? `<p class="say">${esc(say || '(no text)')}</p>` : `<h2><a href="${esc(link)}" target="_blank" rel="noopener">${esc(i.title)}</a></h2>
         ${text ? `<p>${esc(text)}</p>` : ''}`}
         ${safe(i.image) ? `<a class="media" href="${esc(link)}" target="_blank" rel="noopener"><img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ''}
-        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button>${link ? `<button class="share" aria-label="Share" title="Share">${SHARE}</button>` : ''}${seen ? `<button class="seen" aria-pressed="${!!i.read}" aria-label="Read" title="${seenTitle(i.read)}">${TICKS}</button>` : ''}${link ? `<a class="open" href="${esc(link)}" target="_blank" rel="noopener" aria-label="Open on ${esc(host(link))}" title="Open on ${esc(host(link))}">${OPEN}</a>` : ''}</div>
+        <div class="foot"><button class="like" aria-pressed="${!!i.liked}" aria-label="Like" title="Like">${HEART}</button>${link ? `<button class="share" aria-label="Share" title="Share">${SHARE}</button>` : ''}${link ? `<a class="open" href="${esc(link)}" target="_blank" rel="noopener" aria-label="Open on ${esc(host(link))}" title="Open on ${esc(host(link))}">${OPEN}</a>` : ''}${seen ? `<button class="seen" aria-pressed="${!!i.read}" aria-label="Read" title="${seenTitle(i.read)}">${TICKS}</button>` : ''}</div>
       </div>
     </article>`;
 };
@@ -367,13 +366,13 @@ async function loadItems(more = false) {
   if (more) $('#items').insertAdjacentHTML('beforeend', html);
   else {
     // Back to the top first, so posts in the new list never start above the screen and count as scrolled past.
-    passed.disconnect(); window.scrollTo(0, 0);
+    passed.disconnect(); watching = false; window.scrollTo(0, 0);
     $('#items').innerHTML = html;
   }
   shown += items.length;
   const last = items.at(-1);
   if (last) cursor = `${last.published_at ?? last.fetched_at},${last.id}`;
-  if (tracked()) for (const a of $('#items').querySelectorAll('article:not(.read)')) passed.observe(a);
+  if (scrollY > 0) watch();
   const unread = tracked() && $('#items').querySelector('article:not(.read)');
   $('#end').innerHTML = items.length === PAGE ? '<button class="ghost" id="more">Show older posts</button>'
     : shown && !tracked() ? "That's everything."
@@ -413,7 +412,7 @@ function setRead(a, read) {
   a.classList.toggle('read', read);
   const b = a.querySelector('.seen');
   if (b) { b.setAttribute('aria-pressed', read); b.title = seenTitle(read); }
-  if (read) passed.unobserve(a);
+  if (read) passed.unobserve(a); else a.dataset.kept = ''; // you want this one unread, so scrolling won't mark it again
   const id = Number(a.dataset.id);
   // Undoing a mark that hasn't been sent yet just cancels it.
   if (pending.has(id)) pending.delete(id); else pending.set(id, { read, feed: Number(a.dataset.fid) });
@@ -448,15 +447,23 @@ async function flushRead(beacon = false) {
   await loadFeeds().catch(() => {});
   showLeft();
 }
-// A post counts as read once you've scrolled past it: up under the header bar or off the screen.
+// A post counts as read once its end has scrolled into the top half of the screen, where you can still see
+// the dot turn into a tick (and tap to undo).
 const passed = new IntersectionObserver((entries) => {
   for (const e of entries) if (!e.isIntersecting && e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0)) setRead(e.target, true);
-}, { rootMargin: `-${$('.bar').offsetHeight}px 0px 0px` });
+}, { rootMargin: '-50% 0px 0px 0px' });
+// Short posts can start out in the top half, so nothing is watched until you scroll: just opening the page marks nothing.
+let watching = false;
+function watch() {
+  watching = true;
+  if (tracked()) for (const a of $('#items').querySelectorAll('article:not(.read, [data-kept])')) passed.observe(a);
+}
+window.addEventListener('scroll', () => { if (!watching && scrollY > 0) watch(); }, { passive: true });
 const markShown = () => {
   for (const a of $('#items').querySelectorAll('article:not(.read)')) setRead(a, true);
   $('#readAll')?.remove();
 };
-// The last few posts can't scroll off the top, so reaching the end by scrolling counts as reading them.
+// The last few posts can't scroll up that far, so reaching the end by scrolling counts as reading them.
 new IntersectionObserver(([e]) => {
   if (e.isIntersecting && tracked() && scrollY > 0 && !$('#more')) markShown();
 }).observe($('#end'));
