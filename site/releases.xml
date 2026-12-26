@@ -7,7 +7,14 @@
     <description>What's new in aRSS, the self-hosted RSS reader with a social-style timeline.</description>
     <language>en-gb</language>
     <image><url>https://arss.app/img/arss-icon.png</url><title>aRSS release notes</title><link>https://arss.app/</link></image>
-    <lastBuildDate>Sun, 20 Dec 2026 12:31:01 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 16:17:35 GMT</lastBuildDate>
+    <item>
+      <title>Tidy the row under each post and mark posts read in view</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/15</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/15</guid>
+      <pubDate>Sat, 26 Dec 2026 16:17:35 GMT</pubDate>
+      <description>The row under each post is tidier: like, share and open sit together, with the read mark on its own at the right. Posts are now marked read as they reach the top half of the screen, so you can see it happen and tap to undo.</description>
+    </item>
     <item>
       <title>Social timeline: follow people&#39;s Mastodon and Bluesky posts</title>
       <link>https://github.com/aRSS-app/arss-app/pull/14</link>

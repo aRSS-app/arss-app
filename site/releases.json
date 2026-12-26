@@ -1,5 +1,13 @@
 [
   {
+    "title": "Tidy the row under each post and mark posts read in view",
+    "summary": "The row under each post is tidier: like, share and open sit together, with the read mark on its own at the right. Posts are now marked read as they reach the top half of the screen, so you can see it happen and tap to undo.",
+    "date": "2026-12-26T16:17:35Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/15",
+    "number": 15,
+    "commit": "fe85069"
+  },
+  {
     "title": "Social timeline: follow people's Mastodon and Bluesky posts",
     "summary": "New experimental Social timeline: follow people's Mastodon and Bluesky posts in their own timeline, separate from the blogs on Home. Find my friends can now bring in who you follow on Bluesky and Mastodon, and shows each person once with their blog and social accounts side by side.",
     "date": "2026-12-20T12:31:01Z",
