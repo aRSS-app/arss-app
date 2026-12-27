@@ -105,9 +105,13 @@
   .bar .row { display:flex; align-items:center; gap:10px; }
   .bar h1 { font-size:19px; margin:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .bar input[type=search] { flex:1; min-width:0; padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:var(--hover); }
-  /* How many unread posts are left in this view, counting down as you scroll. */
-  .bar .left { color:var(--muted); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  /* How many unread posts are left in this view, counting down as you scroll. A band of light crosses it, behind the words, as it drops. */
+  .bar .left { position:relative; isolation:isolate; overflow:hidden; flex:none; padding:3px 10px; border-radius:999px; background:color-mix(in srgb, var(--accent) 12%, transparent); font-size:13px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .bar .left.done { color:var(--accent); }
+  .bar .left::after { content:''; position:absolute; inset:0; z-index:-1; transform:translateX(-100%); background:linear-gradient(100deg, transparent 15%, color-mix(in srgb, var(--accent) 45%, transparent) 50%, transparent 85%); }
+  .bar .left.shimmer::after { animation:shimmer .8s ease-in-out; }
+  @keyframes shimmer { to { transform:translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .bar .left.shimmer::after { animation:none; } }
   .bar .row + .row { margin-top:10px; }
   #menu { display:none; }
 
@@ -384,6 +388,7 @@ async function loadItems(more = false) {
     : 'Nothing here yet. Follow a feed to get started.';
 }
 
+let leftShown = {}; // the count on screen and the view it's for, so switching to a quieter feed doesn't shimmer
 // Unread counts: the server's figures, less any read marks still waiting to be sent, so they count down as you read.
 function showLeft() {
   // Each mark not yet in the counts we hold moves its own feed's count by one.
@@ -399,7 +404,12 @@ function showLeft() {
   el.hidden = !tracked() || (view === 'feed' && !active) || !!$('#q').value;
   el.classList.toggle('done', !left);
   el.textContent = left ? `${left.toLocaleString('en-GB')} unread` : 'All read';
+  const of = active ? active.id : 'home';
+  // Reading quickly, a sweep already under way carries on rather than starting over.
+  if (!el.hidden && leftShown.of === of && left < leftShown.left) el.classList.add('shimmer');
+  leftShown = { of, left };
 }
+for (const e of ['animationend', 'animationcancel']) $('#left').addEventListener(e, (ev) => ev.currentTarget.classList.remove('shimmer'));
 
 // Read state. Posts marked read stay where they are until the list next loads, so the timeline never
 // jumps under your thumb. Changes are sent in batches, a moment after the last one.
