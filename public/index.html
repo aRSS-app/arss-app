@@ -160,6 +160,40 @@
   .post.read .seen svg { display:block; }
   .post.read h2 { font-weight:700; color:color-mix(in srgb, var(--fg) 72%, var(--bg)); }
   .end { padding:28px 16px calc(60px + env(safe-area-inset-bottom)); text-align:center; color:var(--muted); }
+  /* All caught up: the logo's dot comes to life. Each scene is a class on the button; tap it for another. */
+  .idle { display:block; width:min(300px, 100%); margin:12px auto 0; padding:0; border:0; border-radius:20px; background:none; color:var(--accent); }
+  .idle svg { display:block; width:100%; overflow:hidden; }
+  .idle svg * { transform-box:fill-box; }
+  .idle .wave { fill:none; stroke:currentColor; stroke-width:11; stroke-linecap:round; }
+  .idle .ink { fill:none; stroke:var(--accent-fg); stroke-width:3; stroke-linecap:round; }
+  .idle .eyes { fill:var(--accent-fg); }
+  .idle .ground { stroke:var(--line); stroke-width:3; stroke-linecap:round; }
+  .idle .prop { fill:var(--muted); font-weight:800; }
+  .idle .weed { fill:none; stroke:#b08850; stroke-width:2.5; stroke-linecap:round; }
+  .idle:not(.nap) .nap, .idle:not(.disco) .disco, .idle:not(.weeds) .weeds, .idle.nap .eyes { display:none; }
+  .idle .me { transform-origin:25% 100%; }
+  .idle.nap .me { animation:breathe 3.6s ease-in-out infinite; }
+  .idle.nap .wave { opacity:.35; }
+  .idle .prop text { animation:drift 3.6s ease-out infinite both; }
+  .idle .prop text:nth-child(2) { animation-delay:1.2s; }
+  .idle .prop text:nth-child(3) { animation-delay:2.4s; }
+  .idle.disco .me { animation:boogie .9s ease-in-out infinite alternate; }
+  .idle.disco .wave { animation:disco 1.8s linear infinite; }
+  .idle.disco .wave + .wave { animation-delay:-.9s; }
+  .idle.weeds .eyes { animation:watch 6s linear infinite; }
+  .idle .weeds { animation:roll 6s linear infinite; }
+  .idle .weed { transform-origin:center; animation:hop .75s ease-in-out infinite alternate, spin 1.5s linear infinite; }
+  .quip { max-width:26em; margin:14px auto 6px; color:var(--fg); font-size:18px; font-weight:700; line-height:1.35; text-wrap:balance; }
+  @keyframes breathe { 50% { transform:scale(1.04, .95); } }
+  @keyframes drift { from { opacity:0; transform:translate(-6px, 10px) scale(.6); } 40% { opacity:1; } to { opacity:0; transform:translate(10px, -22px) scale(1.15); } }
+  @keyframes boogie { from { transform:rotate(-9deg); } 50% { transform:translateY(-9px); } to { transform:rotate(9deg); } }
+  @keyframes disco { 0%, 100% { stroke:var(--accent); } 33% { stroke:var(--like); } 66% { stroke:#f5a623; } }
+  @keyframes watch { 0%, 100% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
+  @keyframes roll { from { transform:translateX(-60px); } to { transform:translateX(320px); } }
+  @keyframes hop { to { translate:0 -14px; } }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  /* Held still, each scene is a drawing: the z's and notes stay visible and the tumbleweed sits to one side. */
+  @media (prefers-reduced-motion: reduce) { .idle * { animation:none !important; } .idle .weeds { transform:translateX(225px); } }
   /* "Update" and "new posts" pills: float under the bar until clicked, so the timeline never moves on its own. */
   #fresh { position:absolute; top:100%; left:0; right:0; height:0; display:flex; flex-direction:column; align-items:center; }
   #fresh button { flex:none; height:36px; margin-top:10px; padding:0 18px; font-size:14px; box-shadow:0 6px 18px -6px rgba(0, 0, 0, .45); }
@@ -352,6 +386,36 @@ const post = (i) => {
     </article>`;
 };
 
+// All caught up: a random scene with a line to match. Drawn here rather than fetched as GIFs, so it works offline
+// and nobody else learns when you've finished reading.
+const QUIPS = {
+  nap: ['Nothing left to read. Having forty winks.', 'Wake me when somebody blogs.', 'Inbox zero, but for the open web.', 'Shh. The feeds are sleeping.'],
+  disco: ['You finished the internet. Have a dance.', 'Zero unread! This calls for a boogie.', 'All read, all right, all night.', 'Look at you, reading everything. Show-off.'],
+  weeds: ['It\'s quiet. Too quiet.', 'This timeline ain\'t big enough for zero of us.', 'Nothing to see here, partner.', 'You could always go outside. We hear it\'s in high resolution.'],
+};
+let idling = {}; // the scene and line on show
+const pick = (list, not) => {
+  const rest = list.filter((x) => x !== not);
+  return rest[Math.floor(Math.random() * rest.length)];
+};
+function nextIdle() {
+  const scene = pick(Object.keys(QUIPS), idling.scene);
+  return idling = { scene, quip: pick(QUIPS[scene]) };
+}
+function idle() {
+  const { scene, quip } = nextIdle();
+  return `<button class="idle ${scene}" id="idle" aria-label="Show another" title="Show another"><svg viewBox="0 0 300 150" aria-hidden="true">
+      <path class="ground" d="M20 138h260"/>
+      <g class="weeds"><path class="weed" d="M20 98a19 19 0 1 0 .1 0M8 106q14 2 24 22M32 104q-4 16-24 24M20 99q-10 18 2 36M2 118q18-10 36 1M10 130q4-20 24-20"/></g>
+      <g class="me"><path class="wave" d="M122 66a46 46 0 0 1 46 46"/><path class="wave" d="M122 38a74 74 0 0 1 74 74"/>
+        <circle cx="122" cy="112" r="25" fill="currentColor"/>
+        <g class="eyes"><circle cx="114" cy="108" r="3.5"/><circle cx="130" cy="108" r="3.5"/></g>
+        <path class="ink nap" d="M109 108q4 4 8 0M127 108q4 4 8 0"/><path class="ink" d="M117 119q5 5 10 0"/></g>
+      <g class="prop nap"><text x="72" y="84" font-size="16">z</text><text x="58" y="66" font-size="21">z</text><text x="40" y="44" font-size="27">Z</text></g>
+      <g class="prop disco"><text x="66" y="84" font-size="24">♪</text><text x="222" y="70" font-size="28">♫</text><text x="44" y="50" font-size="26">♫</text></g>
+    </svg></button><p class="quip" role="status">${quip}</p>`;
+}
+
 async function loadItems(more = false) {
   if (view === 'following' || view === 'friends') return; // rendered by loadFeeds
   // Send any waiting read marks first, so an unread-only list doesn't bring those posts back.
@@ -385,7 +449,7 @@ async function loadItems(more = false) {
     : shown ? `That's everything. You're all caught up.${unread ? ' <button class="ghost" id="readAll">Mark these as read</button>' : ''}`
     : view === 'liked' ? ($('#q').value ? 'No liked posts match that search.' : 'Nothing liked yet. Tap the heart on a post to keep it here.')
     : $('#q').value ? 'No posts match that search.'
-    : hideRead && feeds.length ? "You're all caught up. Tick Show read to see posts you've already read."
+    : hideRead && feeds.length ? `${idle()}You're all caught up. Tick Show read to see posts you've already read.`
     : view === 'social' ? "Nothing here yet. Follow people's Mastodon or Bluesky posts from Find my friends."
     : 'Nothing here yet. Follow a feed to get started.';
 }
@@ -774,6 +838,9 @@ $('#items').onclick = async (e) => {
   setRead(a, true);
 };
 $('#end').onclick = (e) => {
+  const art = e.target.closest('#idle');
+  // Changed in place, so the button keeps focus and screen readers hear the new line.
+  if (art) { const { scene, quip } = nextIdle(); art.className = `idle ${scene}`; art.nextElementSibling.textContent = quip; }
   if (e.target.id === 'more') { e.target.disabled = true; loadItems(true); }
   if (e.target.id === 'readAll') markShown();
 };
