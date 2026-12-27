@@ -113,7 +113,9 @@
   @keyframes shimmer { to { transform:translateX(100%); } }
   @media (prefers-reduced-motion: reduce) { .bar .left.shimmer::after { animation:none; } }
   .bar .row + .row { margin-top:10px; }
-  #menu { display:none; }
+  #menu { display:none; place-items:center; flex:none; width:40px; height:40px; margin:-5px 0 -5px -10px; padding:0; border:0; border-radius:50%; background:transparent; }
+  #menu:hover { background:var(--hover); }
+  #menu svg { width:24px; height:24px; }
 
   .post { display:flex; gap:12px; padding:14px 16px; border-bottom:1px solid var(--line); }
   .post:hover { background:var(--hover); }
@@ -167,7 +169,7 @@
     main { border-inline:0; }
     aside { display:none; position:static; height:auto; border-bottom:1px solid var(--line); }
     body.menu aside { display:block; }
-    #menu { display:inline-block; }
+    #menu { display:grid; }
     form.add { grid-template-columns:minmax(0, 1fr) auto; }
     form.add input[name=url] { grid-column:1 / -1; }
     .post h2 { font-size:19px; }
@@ -197,7 +199,7 @@
 <main>
   <div class="bar">
     <div class="row">
-      <button class="ghost" id="menu" aria-label="Menu">Menu</button>
+      <button id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <h1 id="heading">Home</h1>
       <span class="left" id="left"></span>
     </div>
@@ -633,6 +635,11 @@ $('#profile').addEventListener('click', (e) => { if (e.target.id === 'findBtn') 
 // Feeds first: posts need them to know which avatars still link somewhere.
 const reload = async () => { await loadFeeds(); await loadItems(); };
 
+// The sidebar on narrow screens, where it's tucked behind the burger button.
+function showMenu(open) {
+  document.body.classList.toggle('menu', open);
+  $('#menu').setAttribute('aria-expanded', open);
+}
 // Routes: #liked, #following, #feed/<id>, anything else is Home. The back button works between them.
 function route() {
   const [, name, id] = location.hash.match(/^#(social|liked|following|friends|feed)(?:\/(\d+))?$/) || [];
@@ -645,7 +652,7 @@ function route() {
   $('#refresh').hidden = view === 'friends';
   $('#q').placeholder = view === 'liked' ? 'Search liked posts' : 'Search posts';
   $('#items').innerHTML = $('#end').innerHTML = '';
-  document.body.classList.remove('menu');
+  showMenu(false);
   window.scrollTo(0, 0);
   showFresh(0, 0);
   // Most likely on a phone away from home: the app shell opened from cache but the server is out of reach.
@@ -770,7 +777,7 @@ $('#end').onclick = (e) => {
   if (e.target.id === 'more') { e.target.disabled = true; loadItems(true); }
   if (e.target.id === 'readAll') markShown();
 };
-$('#menu').onclick = () => { document.body.classList.toggle('menu'); window.scrollTo(0, 0); };
+$('#menu').onclick = () => { showMenu(!document.body.classList.contains('menu')); window.scrollTo(0, 0); };
 $('#refresh').onclick = async (e) => { e.target.disabled = true; try { await api('/refresh', { method: 'POST' }); await reload(); } finally { e.target.disabled = false; } };
 $('#showRead').onchange = (e) => { try { localStorage.setItem('arss.showRead', e.target.checked ? '1' : ''); } catch {} loadItems(); };
 try { $('#showRead').checked = !!localStorage.getItem('arss.showRead'); } catch {}
