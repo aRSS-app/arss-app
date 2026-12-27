@@ -7,7 +7,14 @@
     <description>What's new in aRSS, the self-hosted RSS reader with a social-style timeline.</description>
     <language>en-gb</language>
     <image><url>https://arss.app/img/arss-icon.png</url><title>aRSS release notes</title><link>https://arss.app/</link></image>
-    <lastBuildDate>Sun, 27 Dec 2026 14:44:35 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 14:53:26 GMT</lastBuildDate>
+    <item>
+      <title>Remove a stray file from the website</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/18</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/18</guid>
+      <pubDate>Sun, 27 Dec 2026 14:53:26 GMT</pubDate>
+      <description>A small tidy-up of the arss.app website, removing a stray file that was published by mistake. Nothing changes in the app.</description>
+    </item>
     <item>
       <title>Burger icon for the menu on phones</title>
       <link>https://github.com/aRSS-app/arss-app/pull/17</link>

@@ -1,5 +1,13 @@
 [
   {
+    "title": "Remove a stray file from the website",
+    "summary": "A small tidy-up of the arss.app website, removing a stray file that was published by mistake. Nothing changes in the app.",
+    "date": "2026-12-27T14:53:26Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/18",
+    "number": 18,
+    "commit": "c30640a"
+  },
+  {
     "title": "Burger icon for the menu on phones",
     "summary": "On phones, the menu button is now a familiar burger icon, giving the page title more room.",
     "date": "2026-12-27T14:44:35Z",
