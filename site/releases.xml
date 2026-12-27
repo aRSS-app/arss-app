@@ -7,7 +7,14 @@
     <description>What's new in aRSS, the self-hosted RSS reader with a social-style timeline.</description>
     <language>en-gb</language>
     <image><url>https://arss.app/img/arss-icon.png</url><title>aRSS release notes</title><link>https://arss.app/</link></image>
-    <lastBuildDate>Sun, 27 Dec 2026 14:53:26 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 17:08:47 GMT</lastBuildDate>
+    <item>
+      <title>Liven up the all caught up page</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/19</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/19</guid>
+      <pubDate>Sun, 27 Dec 2026 17:08:47 GMT</pubDate>
+      <description>Finished everything? Instead of a blank page, you now get a silly little animation and a line to match. Tap it for another.</description>
+    </item>
     <item>
       <title>Remove a stray file from the website</title>
       <link>https://github.com/aRSS-app/arss-app/pull/18</link>

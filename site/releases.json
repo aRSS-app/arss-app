@@ -1,5 +1,13 @@
 [
   {
+    "title": "Liven up the all caught up page",
+    "summary": "Finished everything? Instead of a blank page, you now get a silly little animation and a line to match. Tap it for another.",
+    "date": "2026-12-27T17:08:47Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/19",
+    "number": 19,
+    "commit": "83e55b6"
+  },
+  {
     "title": "Remove a stray file from the website",
     "summary": "A small tidy-up of the arss.app website, removing a stray file that was published by mistake. Nothing changes in the app.",
     "date": "2026-12-27T14:53:26Z",
