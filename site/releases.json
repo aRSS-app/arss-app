@@ -1,5 +1,13 @@
 [
   {
+    "title": "Unread count in a pill that shimmers as it drops",
+    "summary": "The unread count at the top of your timeline now sits in a neat little pill, which shimmers each time you finish a post and the number drops.",
+    "date": "2026-12-27T13:15:48Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/16",
+    "number": 16,
+    "commit": "acfe4fe"
+  },
+  {
     "title": "Tidy the row under each post and mark posts read in view",
     "summary": "The row under each post is tidier: like, share and open sit together, with the read mark on its own at the right. Posts are now marked read as they reach the top half of the screen, so you can see it happen and tap to undo.",
     "date": "2026-12-26T16:17:35Z",
