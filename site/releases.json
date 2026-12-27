@@ -1,5 +1,13 @@
 [
   {
+    "title": "Slide the mobile menu in over a blurred page; make Show read a switch",
+    "summary": "On phones, the menu now slides in from the left over a blurred page, with bigger links that are easier to tap. The button that opens it turns into a cross in the same spot, and you keep your place in the timeline when you close it. Show read is now a simple on/off switch.",
+    "date": "2026-12-27T19:15:43Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/20",
+    "number": 20,
+    "commit": "934f67d"
+  },
+  {
     "title": "Liven up the all caught up page",
     "summary": "Finished everything? Instead of a blank page, you now get a silly little animation and a line to match. Tap it for another.",
     "date": "2026-12-27T17:08:47Z",
