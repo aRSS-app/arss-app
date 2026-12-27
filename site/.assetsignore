@@ -1,0 +1,2 @@
+# Finder leaves these behind on a Mac, and wrangler would publish them.
+.DS_Store
