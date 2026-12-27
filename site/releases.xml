@@ -7,7 +7,14 @@
     <description>What's new in aRSS, the self-hosted RSS reader with a social-style timeline.</description>
     <language>en-gb</language>
     <image><url>https://arss.app/img/arss-icon.png</url><title>aRSS release notes</title><link>https://arss.app/</link></image>
-    <lastBuildDate>Sun, 27 Dec 2026 13:15:48 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 14:44:35 GMT</lastBuildDate>
+    <item>
+      <title>Burger icon for the menu on phones</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/17</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/17</guid>
+      <pubDate>Sun, 27 Dec 2026 14:44:35 GMT</pubDate>
+      <description>On phones, the menu button is now a familiar burger icon, giving the page title more room.</description>
+    </item>
     <item>
       <title>Unread count in a pill that shimmers as it drops</title>
       <link>https://github.com/aRSS-app/arss-app/pull/16</link>

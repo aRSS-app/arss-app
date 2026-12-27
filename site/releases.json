@@ -1,5 +1,13 @@
 [
   {
+    "title": "Burger icon for the menu on phones",
+    "summary": "On phones, the menu button is now a familiar burger icon, giving the page title more room.",
+    "date": "2026-12-27T14:44:35Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/17",
+    "number": 17,
+    "commit": "7dc898c"
+  },
+  {
     "title": "Unread count in a pill that shimmers as it drops",
     "summary": "The unread count at the top of your timeline now sits in a neat little pill, which shimmers each time you finish a post and the number drops.",
     "date": "2026-12-27T13:15:48Z",
