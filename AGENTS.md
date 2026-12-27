@@ -89,7 +89,7 @@ Lists are ordered newest first by `COALESCE(published_at, fetched_at)`, with Hom
 There is no framework or build step. It uses small template-string render functions (`post`, `profile`, `avatar`) and event delegation on containers.
 
 - Hash routes: `#` Home, `#liked`, `#social`, `#following`, `#friends`, `#feed/<id>`. `route()` sets `view` (and `current` for a feed) and then calls `reload()`, which loads feeds before items because posts need the feed list.
-- Sidebar: nav (Home with the unread count, Liked, Following with the feed count), then "Show read" and Refresh. On narrow screens it's hidden behind the burger button (`#menu`).
+- Sidebar: nav (Home with the unread count, Liked, Following with the feed count), then "Show read" and Refresh. On narrow screens it's a full-height overlay that slides in from the left over a blurred page (`#scrim`). `#menu` is one fixed button above both, so the burger and the cross that closes it sit in the same spot; `showMenu()` also makes `main` inert. Tapping the page, Escape or choosing a link closes it.
 - Header: the view's title and, on Home and feed pages, how many unread posts are left (`showLeft()`). It counts down as posts are marked read, subtracting marks still pending or in flight from the server's per-feed counts. It's a pill that shimmers when the count drops within the same view (not when you switch views, and not with reduced motion).
 - Following: the follow form, then one `profile()` card per feed (frequency, Refresh, Mark read, Unfollow). A feed's own page shows a larger profile card above its posts.
 - Posts: the heart button calls `toggleLike()`. On the Liked page, unliking removes the post from the list.
