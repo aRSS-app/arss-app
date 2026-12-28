@@ -1,5 +1,13 @@
 [
   {
+    "title": "Tidy the website footer",
+    "summary": "",
+    "date": "2026-12-28T09:58:00Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/23",
+    "number": 23,
+    "commit": "a8b29c4"
+  },
+  {
     "title": "Show the version in the sidebar and publish GitHub releases",
     "version": "0.2.0",
     "summary": "The bottom of the menu now shows which version of aRSS you're running, with links to the arss.app website and the releases on GitHub. Every update now gets its own version number.",
