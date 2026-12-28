@@ -1,6 +1,7 @@
 # When a pull request is merged into main, add a plain-English note about it to the landing
 # page's release notes (site/releases.json, rendered into site/index.html and site/releases.xml),
-# commit that to main and deploy the landing page.
+# raise the version in package.json (semver, from the PR's "## Version" section), commit that to main,
+# publish a GitHub release and deploy the landing page.
 #
 # Optional repository secrets:
 #   ANTHROPIC_API_KEY       Claude writes the note when the PR has no "## Release note" section
@@ -43,18 +44,29 @@ jobs:
         if: env.ANTHROPIC_API_KEY != ''
         run: npm install --no-save --no-package-lock @anthropic-ai/sdk
 
-      - name: Write the release note
+      - name: Write the release note and raise the version
+        id: note
         run: node scripts/release-notes.js ${{ github.event_name == 'pull_request' && '"$GITHUB_EVENT_PATH"' || '' }}
 
       - name: Commit to main
         run: |
-          git add site/releases.json site/releases.xml site/index.html
+          git add package.json package-lock.json site/releases.json site/releases.xml site/index.html
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Release notes for #${{ github.event.pull_request.number || 'manual run' }}"
           git pull --rebase origin main
           git push origin HEAD:main
+
+      # Skipped if it's already there, so a failed run can be run again.
+      - name: Publish the GitHub release
+        if: steps.note.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.note.outputs.version }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --target "$(git rev-parse HEAD)" --title "$TAG" --notes-file "$RUNNER_TEMP/release.md"
 
       - name: Deploy arss.app
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''

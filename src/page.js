@@ -1,8 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-
-// The release number shown in the sidebar credits.
-const { version: release } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+import { version as release } from './version.js';
 
 // The app page with a version stamped into it, so an open copy (say, a home-screen app iOS has kept
 // suspended) can tell the server now has a newer one. Re-read only when the file changes, so edits

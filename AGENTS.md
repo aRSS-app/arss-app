@@ -38,6 +38,7 @@ All set with environment variables; there is no config file.
 ```
 src/server.js     Express app: static UI, /api routes, once-a-minute scheduler, mounts /mcp
 src/page.js       Serves index.html with its version (a hash of the file) stamped into a meta tag
+src/version.js    The release number, from package.json
 src/db.js         Opens SQLite, creates and migrates the schema, query helpers
 src/fetcher.js    Fetching and parsing feeds, feed discovery from a site URL, favicons, images
 src/friends.js    Find my friends: parse a Threads following export, look up each bio, find feeds
@@ -51,7 +52,7 @@ public/sw.js      Service worker: caches the app shell for the home-screen app (
 public/manifest.webmanifest, public/icons/  Web app manifest and icons (from brand/arss-icon-square.svg)
 site/             Landing page for arss.app (separate from the app), with video/ and releases.json
 scripts/release-notes.js  Renders site/releases.json into site/index.html and site/releases.xml
-.github/workflows/release-notes.yml  Adds a release note and deploys the site when a PR is merged
+.github/workflows/release-notes.yml  Adds a release note, raises the version, publishes a GitHub release and deploys the site when a PR is merged
 brand/            Logo sources
 test/             node:test tests
 ```
@@ -89,7 +90,7 @@ Lists are ordered newest first by `COALESCE(published_at, fetched_at)`, with Hom
 There is no framework or build step. It uses small template-string render functions (`post`, `profile`, `avatar`) and event delegation on containers.
 
 - Hash routes: `#` Home, `#liked`, `#social`, `#following`, `#friends`, `#feed/<id>`. `route()` sets `view` (and `current` for a feed) and then calls `reload()`, which loads feeds before items because posts need the feed list.
-- Sidebar: nav (Home with the unread count, Liked, Following with the feed count), then "Show read" and Refresh, with credits pinned to the bottom (arss.app and the `version` from `package.json`, which `page.js` stamps over `__APP_VERSION__`, linked to GitHub). On narrow screens it's a full-height overlay that slides in from the left over a blurred page (`#scrim`). `#menu` is one fixed button above both, so the burger and the cross that closes it sit in the same spot; `showMenu()` also makes `main` inert. Tapping the page, Escape or choosing a link closes it.
+- Sidebar: nav (Home with the unread count, Liked, Following with the feed count), then "Show read" and Refresh, with credits pinned to the bottom (arss.app and the `version` from `package.json`, which `page.js` stamps over `__APP_VERSION__`, linked to the GitHub releases). On narrow screens it's a full-height overlay that slides in from the left over a blurred page (`#scrim`). `#menu` is one fixed button above both, so the burger and the cross that closes it sit in the same spot; `showMenu()` also makes `main` inert. Tapping the page, Escape or choosing a link closes it.
 - Header: the view's title and, on Home and feed pages, how many unread posts are left (`showLeft()`). It counts down as posts are marked read, subtracting marks still pending or in flight from the server's per-feed counts. It's a pill that shimmers when the count drops within the same view (not when you switch views, and not with reduced motion).
 - Following: the follow form, then one `profile()` card per feed (frequency, Refresh, Mark read, Unfollow). A feed's own page shows a larger profile card above its posts.
 - Posts: the heart button calls `toggleLike()`. On the Liked page, unliking removes the post from the list.
@@ -133,6 +134,8 @@ Mastodon and Bluesky both publish anyone's public posts as RSS (`https://<server
 The promo video in `site/video/` is the landscape cut rendered by the separate video project (`arss-youtube-2010.mp4`, with `-movflags +faststart` so it starts streaming at once).
 
 Release notes: `site/releases.json` is the record, newest first. Don't hand-edit the HTML between the `release-notes:start/end` markers in `site/index.html` or `site/releases.xml`; edit the JSON and run `node scripts/release-notes.js`. The release-notes workflow does this on every merged PR, taking the note from the PR's "## Release note" section (see `.github/pull_request_template.md`), else a Claude summary, else the title. Keep notes in plain British English for readers, not developers.
+
+Versions: don't edit `version` in `package.json` by hand. The same workflow raises it (semver) and publishes a GitHub release, going by the PR's "## Version" section: `patch` (the default) for a fix or small improvement, `minor` for a new feature, `major` for something people must act on when they update, `none` when nothing in the app changes (website, docs, tooling).
 
 ## Conventions
 
