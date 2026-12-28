@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { listFeeds, listItems } from './db.js';
+import { version } from './version.js';
 
 const text = (obj) => ({ content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }] });
 const iso = (ms) => (ms ? new Date(ms).toISOString() : null);
@@ -12,7 +13,7 @@ const present = (i, full) => ({
 });
 
 export function buildMcpServer(db) {
-  const server = new McpServer({ name: 'arss', version: '0.1.0' });
+  const server = new McpServer({ name: 'arss', version });
   server.registerTool('list_feeds', {
     description: 'List subscribed RSS feeds with fetch frequency, last fetch time and unread counts.',
   }, async () => text(listFeeds(db).map((f) => ({

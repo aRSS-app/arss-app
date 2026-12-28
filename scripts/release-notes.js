@@ -1,12 +1,14 @@
 // Release notes for the landing page. site/releases.json is the record; this script renders it
 // into site/index.html (between the release-notes markers) and site/releases.xml (an RSS feed).
+// Adding a merged PR also raises the version in package.json, ready for the workflow to release.
 //
 //   node scripts/release-notes.js                 re-render from releases.json
 //   node scripts/release-notes.js <event.json>    add a merged PR first (a GitHub pull_request event)
 //
 // A PR's note comes from a "## Release note" section in its description if it has one, else a
-// summary written by Claude when ANTHROPIC_API_KEY is set, else the PR title alone.
-import { readFileSync, writeFileSync } from 'node:fs';
+// summary written by Claude when ANTHROPIC_API_KEY is set, else the PR title alone. Its "## Version"
+// section says how far to raise the version: major, minor, patch (the default) or none.
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SITE = 'https://arss.app';
 const FEED = `${SITE}/releases.xml`;
@@ -18,12 +20,34 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const when = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
 const repoOf = (url) => url.replace(/\/pull\/\d+$/, '');
 
-// The text under a "Release note(s)" heading, up to the next heading.
-export function noteFromBody(body = '') {
-  const m = String(body || '').replace(/<!--[\s\S]*?-->/g, '').match(/^#{1,4}\s*release notes?\s*$([\s\S]*?)(?=^#{1,4}\s|$(?![\s\S]))/im);
+// The text under a heading, up to the next heading.
+function section(body, heading) {
+  const m = String(body || '').replace(/<!--[\s\S]*?-->/g, '').match(new RegExp(`^#{1,4}\\s*${heading}\\s*$([\\s\\S]*?)(?=^#{1,4}\\s|$(?![\\s\\S]))`, 'im'));
   // Stop at a horizontal rule or a trailing sign-off such as "🤖 Generated with …".
-  const text = m?.[1].split(/^\s*(?:-{3,}|\*{3,}|_{3,}|🤖.*)\s*$/m)[0].trim().replace(/\s*\n\s*/g, ' ');
+  return m?.[1].split(/^\s*(?:-{3,}|\*{3,}|_{3,}|🤖.*)\s*$/m)[0].trim().replace(/\s*\n\s*/g, ' ') || '';
+}
+
+export function noteFromBody(body) {
+  const text = section(body, 'release notes?');
   return text && !/^(n\/?a|none|-)$/i.test(text) ? text : '';
+}
+
+// Unrecognised or missing means patch, so a forgotten section still gets a release.
+export const bumpFromBody = (body) => section(body, 'version').match(/^\W*(major|minor|patch|none)\b/i)?.[1].toLowerCase() ?? 'patch';
+
+export function nextVersion(version, bump) {
+  const [major, minor, patch] = version.split('.').map(Number);
+  return { major: `${major + 1}.0.0`, minor: `${major}.${minor + 1}.0`, patch: `${major}.${minor}.${patch + 1}` }[bump];
+}
+
+// Raises the version in package.json and package-lock.json, and returns it.
+function raiseVersion(bump) {
+  const save = (p, json) => writeFileSync(file(p), JSON.stringify(json, null, 2) + '\n');
+  const pkg = JSON.parse(read('../package.json')), lock = JSON.parse(read('../package-lock.json'));
+  pkg.version = lock.version = lock.packages[''].version = nextVersion(pkg.version, bump);
+  save('../package.json', pkg);
+  save('../package-lock.json', lock);
+  return pkg.version;
 }
 
 async function summarise(pr) {
@@ -51,8 +75,12 @@ async function summarise(pr) {
 async function add(releases, eventPath) {
   const pr = JSON.parse(readFileSync(eventPath, 'utf8')).pull_request;
   if (!pr?.merged_at) throw new Error('Not a merged pull request event');
+  // Running the workflow again for the same PR keeps the version it already has.
+  const bump = bumpFromBody(pr.body);
+  const version = releases.find((r) => r.url === pr.html_url)?.version ?? (bump === 'none' ? undefined : raiseVersion(bump));
   const entry = {
     title: pr.title.trim(),
+    ...(version && { version }),
     summary: noteFromBody(pr.body) || await summarise(pr) || '',
     date: pr.merged_at,
     url: pr.html_url,
@@ -61,6 +89,11 @@ async function add(releases, eventPath) {
   };
   const rest = releases.filter((r) => r.url !== entry.url);
   console.log(`Release note for #${entry.number}: ${entry.title}${entry.summary ? ` - ${entry.summary}` : ''}`);
+  // For the workflow's GitHub release step.
+  if (version && process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
+    writeFileSync(`${process.env.RUNNER_TEMP}/release.md`, `${entry.title} (#${entry.number})\n${entry.summary ? `\n${entry.summary}\n` : ''}`);
+  }
   return [entry, ...rest];
 }
 
@@ -72,7 +105,7 @@ export function renderHtml(releases) {
           <time datetime="${esc(r.date)}">${esc(when(r.date))}</time>
           <h3>${esc(r.title)}</h3>
           ${r.summary ? `<p>${esc(r.summary)}</p>` : ''}
-          <p class="refs"><a href="${esc(r.url)}">Pull request #${r.number}</a>${r.commit ? ` · <a href="${esc(repoOf(r.url))}/commit/${esc(r.commit)}"><code>${esc(r.commit)}</code></a>` : ''}</p>
+          <p class="refs">${r.version ? `<a href="${esc(repoOf(r.url))}/releases/tag/v${esc(r.version)}">v${esc(r.version)}</a> · ` : ''}<a href="${esc(r.url)}">Pull request #${r.number}</a>${r.commit ? ` · <a href="${esc(repoOf(r.url))}/commit/${esc(r.commit)}"><code>${esc(r.commit)}</code></a>` : ''}</p>
         </li>`;
   const all = sorted(releases), recent = all.slice(0, SHOWN), older = all.slice(SHOWN);
   return `<ol class="releases">${recent.map(item).join('')}

@@ -107,7 +107,11 @@ The landing page at [arss.app](https://arss.app) lives in `site/`. It is plain s
 
 The landing page has release notes, also published as an RSS feed at <https://arss.app/releases.xml> (follow it in aRSS by typing `arss.app`). They update themselves: when a pull request is merged into `main`, [a GitHub Action](.github/workflows/release-notes.yml) adds a note to `site/releases.json`, renders it into `site/index.html` and `site/releases.xml`, commits that to `main` and deploys the page.
 
-The note is the **Release note** section of the PR description, so write one or two plain-English sentences there for people who use aRSS. Leave it empty and Claude writes one from the title and description (if the `ANTHROPIC_API_KEY` secret is set), or the PR title is used. To fix a note, edit `site/releases.json` and run `node scripts/release-notes.js`.
+The note is the **Release note** section of the PR description, so write one or two plain-English sentences there for people who use aRSS. Leave it empty and Claude writes one from the title and description (if the `ANTHROPIC_API_KEY` secret is set), or the PR title is used.
+
+Merging also raises the version in `package.json` and publishes a [GitHub release](https://github.com/aRSS-app/arss-app/releases). The **Version** section of the PR description says how far: `patch` for a fix or small improvement (the default), `minor` for a new feature, `major` for something people must act on when they update, or `none` for no release.
+
+To fix a note, edit `site/releases.json` and run `node scripts/release-notes.js`.
 
 Deploying from the Action needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Without them the notes are still committed and go live on the next `npm run deploy:site`.
 
