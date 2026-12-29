@@ -22,6 +22,29 @@ The same aim as aRSS, reclaiming content from the algorithm, applied to audio an
 
 Every play, pause, seek, skip, speed change and output change is appended to a JSON Lines file, one per day, in a folder the listener picks. Listening time is worked out from these events. The history must survive unfollowing a show.
 
+Every event identifies the show by its feed URL, and the episode by its GUID and audio file URL. Titles are kept for reading, but they change, so they aren't used for matching. Events also record the position and episode length in seconds.
+
+```json
+{"ts":"2026-12-25T12:37:00Z","event":"pause","reason":"tapped","show":{"title":"House Finesse","feed":"https://example.com/feed.xml"},"episode":{"title":"Example episode","guid":"example-episode-guid","url":"https://example.com/episode.mp3"},"position":1284,"duration":3720,"speed":1.0,"output":{"name":"AirPods","type":"bluetooth"}}
+```
+
+### gPodder export
+
+The log stays the full record, and a gPodder version is exported from it. The [gPodder API](https://gpoddernet.readthedocs.io/en/latest/api/reference/events.html) records play sessions but has no separate pause or seek events, playback speed or audio output.
+
+Each unbroken stretch of listening becomes one `play` action; a pause, seek or skip ends it.
+
+| gPodder field | From the log |
+| --- | --- |
+| `podcast` | Feed URL |
+| `episode` | Audio file URL |
+| `started`, `position` | Where the stretch began and ended, in seconds |
+| `total` | Episode length in seconds |
+| `timestamp` | Event time, in UTC |
+| `device` | The phone |
+
+[oPodSync](https://github.com/kd2org/opodsync) is a self-hosted server that accepts these actions. The [Open Podcast API](https://openpodcastapi.org/specs) is still in progress and its published specs only cover subscriptions (checked 29 December 2026), so it can't carry listening history yet.
+
 ## What aRSS needs to join up
 
 - OPML import and export
