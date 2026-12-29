@@ -1,6 +1,6 @@
 # aRSS player: a native companion app
 
-Status: idea, not yet built. Written 27 December 2026.
+Status: slice one is built, in [player/](../player). Written 27 December 2026.
 
 The same aim as aRSS, reclaiming content from the algorithm, applied to audio and video, with creators seeing engagement and getting rewarded.
 
@@ -27,6 +27,16 @@ Every event identifies the show by its feed URL, and the episode by its GUID and
 ```json
 {"ts":"2026-12-25T12:37:00Z","event":"pause","reason":"tapped","show":{"title":"House Finesse","feed":"https://example.com/feed.xml"},"episode":{"title":"Example episode","guid":"example-episode-guid","url":"https://example.com/episode.mp3"},"position":1284,"duration":3720,"speed":1.0,"output":{"name":"AirPods","type":"bluetooth"}}
 ```
+
+| `event` | When |
+| --- | --- |
+| `play`, `finished` | Playback starts, or reaches the end |
+| `pause` | Playback stops. `reason` is `tapped`, `interrupted`, `output_disconnected` or `failed` |
+| `seek`, `skip` | The listener jumps. `from` is where they were and `position` is where they landed |
+| `speed`, `output` | The speed or audio output changes |
+| `progress` | Every two minutes while playing, so a crash loses little |
+
+iOS doesn't say what caused an interruption, so a phone call, Siri and an alarm all log as `interrupted`. Timestamps are UTC, but files are split at the listener's own midnight.
 
 ### gPodder export
 
@@ -61,7 +71,7 @@ Each unbroken stretch of listening becomes one `play` action; a pause, seek or s
 
 ## Build order
 
-1. One episode playing in the background, with lock screen controls and the event log
+1. One episode playing in the background, with lock screen controls and the event log (built; the log is in the app's own folder in Files, and choosing another folder comes later)
 2. OPML, feeds and subscriptions
 3. Queue and per-show rules
 4. Downloads

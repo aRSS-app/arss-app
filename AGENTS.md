@@ -52,6 +52,7 @@ public/manifest.webmanifest, public/icons/  Web app manifest and icons (from bra
 site/             Landing page for arss.app (separate from the app), with video/ and releases.json
 scripts/release-notes.js  Renders site/releases.json into site/index.html and site/releases.xml
 .github/workflows/release-notes.yml  Adds a release note and deploys the site when a PR is merged
+player/           aRSS player, a separate native iPhone app (Swift, Xcode; see player/README.md)
 brand/            Logo sources
 test/             node:test tests
 ```

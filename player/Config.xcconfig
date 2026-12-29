@@ -1,0 +1,3 @@
+// Signing details stay out of the repo. To run on a phone, create Local.xcconfig with:
+//   DEVELOPMENT_TEAM = <your team ID>
+#include? "Local.xcconfig"
