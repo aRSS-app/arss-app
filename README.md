@@ -35,7 +35,7 @@ This gives us a chance to tap into data structures that already exist, where peo
 
 - A single chronological timeline of everything you subscribe to: blogs, podcasts, YouTube channels, newsletters, anything with an RSS or Atom feed
 - A profile page for each feed you follow, plus search
-- Posts mark themselves read as they reach the top half of the screen or when you open them, with a tick like a messaging app. A pill in the header shows how many unread posts are left, with a little shimmer each time the count drops. Read posts are hidden unless you turn on Show read in the menu. When there's nothing left to read, you get a silly animation instead of a blank page (tap it for another)
+- Posts mark themselves read as they reach the top half of the screen or when you open them, with a tick like a messaging app. A pill in the header shows how many unread posts are left, with a little shimmer each time the count drops. Read posts are hidden unless you tap that pill, or turn on Show read in the menu. When there's nothing left to read, you get a silly animation instead of a blank page (tap it for another)
 - Like posts with a heart to find them again on the Liked page, even after you unfollow the feed
 - Share a post through your device's share sheet and choose where it goes. Where there isn't one, the link is copied instead
 - Find my friends (experimental): give it the following list from your Threads data export, and it looks for a site with a feed in each person's bio so you can follow them here. Threads doesn't publish bio links, so it finds sites mentioned in their bio, or on their Mastodon or Bluesky profile if they use the same username there
