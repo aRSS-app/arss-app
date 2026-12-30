@@ -113,8 +113,13 @@
   .bar .row { display:flex; align-items:center; gap:10px; }
   .bar h1 { font-size:19px; margin:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .bar input[type=search] { flex:1; min-width:0; padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:var(--hover); }
-  /* How many unread posts are left in this view, counting down as you scroll. A band of light crosses it, behind the words, as it drops. */
-  .bar .left { position:relative; isolation:isolate; overflow:hidden; flex:none; padding:3px 10px; border-radius:999px; background:color-mix(in srgb, var(--accent) 12%, transparent); font-size:13px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  /* How many unread posts are left in this view, counting down as you scroll. A band of light crosses it, behind the words, as it drops.
+     Tapping it shows or hides read posts, like Show read in the menu; the eye is open while they're showing. */
+  .bar .left { position:relative; isolation:isolate; overflow:hidden; flex:none; display:flex; align-items:center; gap:6px; padding:5px 12px; border:0; border-radius:999px; background:color-mix(in srgb, var(--accent) 12%, transparent); font-size:13px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .bar .left:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .bar .left svg { width:16px; height:16px; }
+  .bar .left[aria-pressed=true] svg { color:var(--accent); }
+  .bar .left[aria-pressed=true] .shut { display:none; }
   .bar .left.done { color:var(--accent); }
   .bar .left::after { content:''; position:absolute; inset:0; z-index:-1; transform:translateX(-100%); background:linear-gradient(100deg, transparent 15%, color-mix(in srgb, var(--accent) 45%, transparent) 50%, transparent 85%); }
   .bar .left.shimmer::after { animation:shimmer .8s ease-in-out; }
@@ -260,7 +265,7 @@
   <div class="bar">
     <div class="row">
       <h1 id="heading">Home</h1>
-      <span class="left" id="left"></span>
+      <button type="button" class="left" id="left" aria-pressed="false" title="Show read posts" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="shut" d="M4 3l16 18"/></svg><span id="leftText"></span></button>
     </div>
     <div class="row" id="searchRow"><input type="search" id="q" placeholder="Search posts"></div>
     <div id="fresh"><button class="pill" id="updateBtn" hidden>New version of aRSS. Tap to update</button><button class="pill" id="freshBtn" hidden></button></div>
@@ -441,8 +446,10 @@ function idle() {
     </svg></button><p class="quip" role="status">${quip}</p>`;
 }
 
+let loads = 0; // the latest fresh load, so a slower, older one can't replace it (tapping Show read twice, say)
 async function loadItems(more = false) {
   if (view === 'following' || view === 'friends') return; // rendered by loadFeeds
+  const load = more ? loads : ++loads;
   // Send any waiting read marks first, so an unread-only list doesn't bring those posts back.
   await flushRead();
   if (!more) { shown = 0; cursor = null; latest = await api('/latest').then((r) => r.id, () => null); showFresh(0, 0); }
@@ -457,6 +464,7 @@ async function loadItems(more = false) {
   // drop out of an unread-only list and an offset would skip that many.
   if (view === 'liked') p.set('offset', shown); else if (more && cursor) p.set('before', cursor);
   const items = await api((view === 'liked' ? '/likes?' : '/items?') + p);
+  if (load !== loads) return;
   const html = items.map(post).join('');
   if (more) $('#items').insertAdjacentHTML('beforeend', html);
   else {
@@ -474,7 +482,7 @@ async function loadItems(more = false) {
     : shown ? `That's everything. You're all caught up.${unread ? ' <button class="ghost" id="readAll">Mark these as read</button>' : ''}`
     : view === 'liked' ? ($('#q').value ? 'No liked posts match that search.' : 'Nothing liked yet. Tap the heart on a post to keep it here.')
     : $('#q').value ? 'No posts match that search.'
-    : hideRead && feeds.length ? `${idle()}You're all caught up. Tick Show read to see posts you've already read.`
+    : hideRead && feeds.length ? `${idle()}You're all caught up. Tap All read at the top to see posts you've already read.`
     : view === 'social' ? "Nothing here yet. Follow people's Mastodon or Bluesky posts from Find my friends."
     : 'Nothing here yet. Follow a feed to get started.';
 }
@@ -494,7 +502,9 @@ function showLeft() {
   // A search lists matches, not the whole view, so a count beside it would mislead.
   el.hidden = !tracked() || (view === 'feed' && !active) || !!$('#q').value;
   el.classList.toggle('done', !left);
-  el.textContent = left ? `${left.toLocaleString('en-GB')} unread` : 'All read';
+  const text = left ? `${left.toLocaleString('en-GB')} unread` : 'All read';
+  $('#leftText').textContent = text;
+  el.setAttribute('aria-label', `${text}. Show read posts`);
   const of = active ? active.id : 'home';
   // Reading quickly, a sweep already under way carries on rather than starting over.
   if (!el.hidden && leftShown.of === of && left < leftShown.left) el.classList.add('shimmer');
@@ -882,8 +892,12 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showMenu(f
 // Rotated or resized to where the sidebar is always there.
 matchMedia('(max-width:880px)').addEventListener('change', () => showMenu(false));
 $('#refresh').onclick = async (e) => { e.target.disabled = true; try { await api('/refresh', { method: 'POST' }); await reload(); showMenu(false); } finally { e.target.disabled = false; } };
-$('#showRead').onchange = (e) => { try { localStorage.setItem('arss.showRead', e.target.checked ? '1' : ''); } catch {} loadItems(); };
+// The switch in the menu holds the setting; the unread count in the header is a shortcut to it.
+const syncShowRead = () => $('#left').setAttribute('aria-pressed', $('#showRead').checked);
+$('#showRead').onchange = (e) => { try { localStorage.setItem('arss.showRead', e.target.checked ? '1' : ''); } catch {} syncShowRead(); loadItems(); };
 try { $('#showRead').checked = !!localStorage.getItem('arss.showRead'); } catch {}
+syncShowRead();
+$('#left').onclick = () => $('#showRead').click();
 $('#freshBtn').onclick = () => { window.scrollTo(0, 0); reload(); };
 $('#updateBtn').onclick = async () => { await flushRead(); location.reload(); };
 setInterval(checkFresh, POLL_MS);
