@@ -1,5 +1,14 @@
 [
   {
+    "title": "Tap the unread counter to show or hide read posts",
+    "version": "0.2.1",
+    "summary": "Tap the unread counter at the top of the page to show or hide posts you've already read, without opening the menu. The eye icon tells you which you're looking at.",
+    "date": "2026-12-30T07:42:26Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/24",
+    "number": 24,
+    "commit": "ca0052c"
+  },
+  {
     "title": "Tidy the website footer",
     "summary": "",
     "date": "2026-12-28T09:58:00Z",
