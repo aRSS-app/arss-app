@@ -18,6 +18,38 @@ The same aim as aRSS, reclaiming content from the algorithm, applied to audio an
 - Chapters (next and previous jump chapters) and transcripts where the feed provides them
 - Minimalist design: big type, bold colour, a colour per show taken from its artwork. The cover fills the top half of the player, and lists have round covers
 
+## Playing other content (later)
+
+The aim is to play anything the listener has or can subscribe to, in one queue and one log. Services checked 31 December 2026.
+
+**Any RSS feed with audio or video**
+
+- Audio already works from any site whose feed attaches the files, podcast or not
+- Video is left out by the feed reader for now. It needs a picture in place of the cover, full screen and picture in picture, and carries on as audio when the phone is locked
+- Posts without a playable file are skipped, so a mixed blog feed shows only what can be played. A link to a web page with a player in it isn't a file
+
+**Files and iCloud Drive**
+
+- Choose files, or a folder that's checked for new ones, through the Files picker, which also covers iCloud Drive and other storage apps
+- A folder acts like a show: its own colour, place in the queue rules and settings. Titles, artists and covers come from the files' own tags
+- Files still in iCloud have to download before they play, and need to be ready before the queue reaches them
+- MP3, AAC, Apple Lossless, FLAC and WAV should all play. Protected files, such as Apple Music downloads, can't
+- The log identifies episodes by feed and GUID, which files don't have. It needs an ID that survives renaming or moving, such as a fingerprint of the contents, and mustn't record folder paths
+
+**Bandcamp**
+
+- Its [API](https://bandcamp.com/developer) is only for labels and merchandise partners, with nothing for a fan's collection, and no feeds were found
+- So the way in is the files: download what you've bought into a watched folder. An album should keep its track order
+- Reading the website or using its private endpoints is ruled out: it breaks without notice and needs the listener's login
+
+**SoundCloud**
+
+- Feeds first: accounts that publish an [RSS feed](https://help.soundcloud.com/hc/en-us/articles/31405338129307-How-to-Add-Tracks-to-Your-Podcast-RSS-Feed-on-SoundCloud) work like any podcast, but only with the tracks the uploader put in it
+- The [API](https://developers.soundcloud.com/docs/api/guide) can stream other public tracks, unless the uploader restricts them. It needs a registered app and a secret, which can't be kept safe inside an app, so it would need a small server
+- Its [terms](https://developers.soundcloud.com/docs/api/terms-of-use) rule out downloads and offline listening, and using the audio as input to AI, so no downloads or made-on-the-phone transcripts for those tracks
+
+**Order:** video in feeds, then files and folders (which covers Bandcamp), then SoundCloud feeds from a profile address. The SoundCloud API only if feeds prove too thin.
+
 ## Chapters and transcripts (later)
 
 Ideas to work through before their slices start, not decisions yet.
@@ -114,5 +146,6 @@ The Listening log screen shows the latest events and can share today's file. Sti
 3. Queue and per-show rules (built: a queue you fill and order by hand, which plays on by itself, then each show's own episodes by priority, play order and keep limit; checking for new episodes while nothing is playing comes later)
 4. Downloads
 5. Seeing and sharing the listening log
-6. Chapters
-7. Transcripts
+6. Other content: video in feeds, then files and iCloud folders, then SoundCloud feeds
+7. Chapters
+8. Transcripts
