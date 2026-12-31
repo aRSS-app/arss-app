@@ -24,10 +24,14 @@ extension View {
 struct PlayerView: View {
     let model: AppModel
     let episode: Episode
-    @State private var showingLog = false
-    @State private var showingShows = false
+    @State private var sheet: Sheet?
     /// Where the slider is while it's being dragged, so one drag logs one seek.
     @State private var dragging: Double?
+
+    private enum Sheet: Identifiable {
+        case shows, queue, log
+        var id: Self { self }
+    }
 
     private var player: Player { model.player }
     private var colour: ShowColour { model.library.colours[episode.show.feed] }
@@ -55,10 +59,13 @@ struct PlayerView: View {
         .task(id: episode.show.feed) {
             if let show = model.library.show(episode.show.feed), !model.library.colours.isKnown(show.url) { await model.library.open(show) }
         }
-        .sheet(isPresented: $showingLog) { LogView(model: model) }
-        .sheet(isPresented: $showingShows) {
-            ShowsView(model: model) { showingShows = false }
-                .presentationDragIndicator(.visible)
+        .sheet(item: $sheet) { page in
+            switch page {
+            case .log: LogView(model: model)
+            case .shows, .queue:
+                ShowsView(model: model, opening: page == .queue ? .queue : nil) { sheet = nil }
+                    .presentationDragIndicator(.visible)
+            }
         }
     }
 
@@ -66,6 +73,16 @@ struct PlayerView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(episode.title).font(.title2.weight(.black)).tightLines().lineLimit(2)
             Text(episode.show.title).font(.headline)
+            if let next = model.queue.episodes.first {
+                Button { sheet = .queue } label: {
+                    Label("Next: \(next.title)", systemImage: "text.line.first.and.arrowtriangle.forward")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, 28)
         .padding(.top, 20)
@@ -161,7 +178,7 @@ struct PlayerView: View {
     }
 
     private var shows: some View {
-        Button { showingShows = true } label: { Pill("Shows", icon: "chevron.left", colour: colour) }
+        Button { sheet = .shows } label: { Pill("Shows", icon: "chevron.left", colour: colour) }
     }
 
     private var speed: some View {
@@ -180,7 +197,7 @@ struct PlayerView: View {
     }
 
     private var log: some View {
-        Button { showingLog = true } label: { Pill("Log", icon: "list.bullet", colour: colour) }
+        Button { sheet = .log } label: { Pill("Log", icon: "list.bullet", colour: colour) }
             .accessibilityLabel("Listening log")
     }
 }

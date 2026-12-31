@@ -1,6 +1,6 @@
 # aRSS player: a native companion app
 
-Status: slices one and two are built, in [player/](../player). Written 27 December 2026.
+Status: slices one and two and the first part of slice three are built, in [player/](../player). Written 27 December 2026.
 
 The same aim as aRSS, reclaiming content from the algorithm, applied to audio and video, with creators seeing engagement and getting rewarded.
 
@@ -73,6 +73,6 @@ Each unbroken stretch of listening becomes one `play` action; a pause, seek or s
 
 1. One episode playing in the background, with lock screen controls and the event log (built; the log is in the app's own folder in Files, and choosing another folder comes later)
 2. OPML, feeds and subscriptions (built: add a show by feed or website address, import OPML, unfollow, and a colour per show from its artwork, with show and episode covers throughout; OPML export comes later)
-3. Queue and per-show rules
+3. Queue and per-show rules (started: a queue you fill and order by hand, which plays on by itself; priority, play order, keep limit and expiry come next)
 4. Downloads
 5. Chapters, then transcripts

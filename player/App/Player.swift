@@ -18,6 +18,9 @@ final class Player {
     private(set) var output = Player.currentOutput()
     private(set) var problem: String?
 
+    /// Called when an episode plays to its end, after that's been announced.
+    @ObservationIgnored var onFinish: (() -> Void)?
+
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private let progressInterval: TimeInterval
     @ObservationIgnored private let defaults: UserDefaults
@@ -232,6 +235,7 @@ final class Player {
         emit(.finished)
         move(to: 0)
         updateNowPlaying()
+        onFinish?()
     }
 
     private func observeAudioSession() {

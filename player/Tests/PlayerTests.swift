@@ -198,4 +198,16 @@ struct PlayerTests {
         #expect(!player.isPlaying)
         #expect(player.position == 0)
     }
+
+    @Test func draggingToTheEndFinishesAndSaysSo() async throws {
+        let player = Player(defaults: defaults)
+        var finished = 0
+        player.onFinish = { finished += 1 }
+        let stream = player.events()
+        player.start(try episode(seconds: 60))
+        player.seek(to: 60)
+        let events = await next(3, from: stream)
+        #expect(events.map(\.event) == [.play, .seek, .finished])
+        #expect(finished == 1)
+    }
 }

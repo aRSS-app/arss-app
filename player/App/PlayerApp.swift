@@ -20,6 +20,7 @@ struct PlayerApp: App {
 final class AppModel {
     let player: Player
     let library: Library
+    let queue: Queue
     let log: EventLog
     private(set) var recent: [ListeningEvent] = []
     private(set) var logProblem: String?
@@ -46,10 +47,15 @@ final class AppModel {
         self.defaults = defaults
         let shows = library ?? Library(defaults: defaults)
         self.library = shows
+        queue = Queue(defaults: defaults)
         self.log = log
         let last = defaults.data(forKey: "episode").flatMap { try? JSONDecoder().decode(Episode.self, from: $0) }
         player = Player(episode: last, progressInterval: interval, defaults: defaults, images: shows.artwork)
 
+        // Straight away rather than from the event stream, so iOS doesn't suspend the app in a silent gap.
+        player.onFinish = { [weak self] in
+            if let next = self?.queue.next() { self?.choose(next) }
+        }
         let events = player.events()
         Task {
             for await event in events {
@@ -71,6 +77,22 @@ final class AppModel {
         if let media = UserDefaults.standard.string(forKey: "media").flatMap(URL.init) { episode.url = media }
         #endif
         defaults.set(try? JSONEncoder().encode(episode), forKey: "episode")
+        queue.remove(episode)
         player.start(episode)
+    }
+
+    /// How far through an episode the listener is, or its length if they haven't started.
+    func place(in episode: Episode) -> String? {
+        if episode.id == player.episode?.id { return player.isPlaying ? "Playing now" : "Paused" }
+        return switch player.progress(of: episode) {
+        case .unplayed: episode.duration > 0 ? length(episode.duration) : nil
+        case .started(let position): episode.duration > position ? "\(length(episode.duration - position)) left" : "Started"
+        case .played: "Played"
+        }
+    }
+
+    private func length(_ seconds: Double) -> String {
+        // Anything under a minute still reads as 1 min.
+        Duration.seconds(max(60, seconds)).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
 }

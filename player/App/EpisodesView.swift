@@ -14,7 +14,7 @@ struct EpisodesView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 Heading(subscription.title)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, 14)
                 if let problem = subscription.problem {
                     Label(problem, systemImage: "exclamationmark.triangle.fill")
                         .font(.subheadline.bold())
@@ -30,11 +30,20 @@ struct EpisodesView: View {
                     }
                 }
                 ForEach(subscription.episodes) { episode in
-                    Button {
-                        model.choose(episode)
-                        chosen()
-                    } label: { row(episode) }
+                    HStack(spacing: 0) {
+                        Button {
+                            model.choose(episode)
+                            chosen()
+                        } label: { row(episode) }
+                        if episode.id != model.player.episode?.id { queueButton(episode) }
+                    }
                     .buttonStyle(.plain)
+                    .overlay(alignment: .bottom) { Rectangle().frame(height: 2) }
+                    .contextMenu {
+                        if episode.id != model.player.episode?.id {
+                            Button("Play next", systemImage: "text.line.first.and.arrowtriangle.forward") { model.queue.playNext(episode) }
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 28)
@@ -61,31 +70,24 @@ struct EpisodesView: View {
                     .font(.title3.weight(isCurrent ? .black : .semibold))
                     .tightLines()
                     .multilineTextAlignment(.leading)
-                Text(details(episode, isCurrent: isCurrent)).font(.subheadline)
+                Text([episode.published?.formatted(date: .abbreviated, time: .omitted), model.place(in: episode)].compactMap(\.self).joined(separator: " · "))
+                    .font(.subheadline)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 14)
         .contentShape(.rect)
-        .overlay(alignment: .bottom) { Rectangle().frame(height: 2) }
         .accessibilityElement(children: .combine)
     }
 
-    private func details(_ episode: Episode, isCurrent: Bool) -> String {
-        let place: String? = if isCurrent {
-            model.player.isPlaying ? "Playing now" : "Paused"
-        } else {
-            switch model.player.progress(of: episode) {
-            case .unplayed: episode.duration > 0 ? length(episode.duration) : nil
-            case .started(let position): episode.duration > position ? "\(length(episode.duration - position)) left" : "Started"
-            case .played: "Played"
-            }
+    private func queueButton(_ episode: Episode) -> some View {
+        let isQueued = model.queue.contains(episode)
+        return Button { isQueued ? model.queue.remove(episode) : model.queue.add(episode) } label: {
+            Image(systemName: isQueued ? "checkmark.circle.fill" : "plus.circle")
+                .font(.title2.weight(.semibold))
+                .frame(width: 48, height: 48, alignment: .trailing)
+                .contentShape(.rect)
         }
-        return [episode.published?.formatted(date: .abbreviated, time: .omitted), place].compactMap(\.self).joined(separator: " · ")
-    }
-
-    private func length(_ seconds: Double) -> String {
-        // Anything under a minute still reads as 1 min.
-        Duration.seconds(max(60, seconds)).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        .accessibilityLabel(isQueued ? "Remove \(episode.title) from the queue" : "Add \(episode.title) to the queue")
     }
 }

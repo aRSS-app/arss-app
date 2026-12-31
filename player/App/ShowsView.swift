@@ -3,38 +3,46 @@ import UniformTypeIdentifiers
 
 /// The shows, with each one's episodes a tap away. Opens on the show that's playing.
 struct ShowsView: View {
+    enum Page: Hashable {
+        case show(URL), queue
+    }
+
     let model: AppModel
     /// Called once an episode is playing, so a sheet can close itself.
     let chosen: () -> Void
-    @State private var path: [URL]
+    @State private var path: [Page]
     @State private var adding = false
     @State private var importing = false
     @State private var imported: String?
 
     private var library: Library { model.library }
 
-    init(model: AppModel, chosen: @escaping () -> Void = {}) {
+    init(model: AppModel, opening page: Page? = nil, chosen: @escaping () -> Void = {}) {
         self.model = model
         self.chosen = chosen
         let playing = model.player.episode.flatMap { model.library.show($0.show.feed) }
-        _path = State(initialValue: playing.map { [$0.url] } ?? [])
+        _path = State(initialValue: (page ?? playing.map { .show($0.url) }).map { [$0] } ?? [])
     }
 
     var body: some View {
         NavigationStack(path: $path) {
             list
-                .navigationDestination(for: URL.self) { url in
-                    if let show = library.show(url) {
-                        EpisodesView(model: model, subscription: show, chosen: chosen) {
-                            path = []
-                            library.unfollow(show)
+                .navigationDestination(for: Page.self) { page in
+                    switch page {
+                    case .queue: QueueView(model: model, chosen: chosen)
+                    case .show(let url):
+                        if let show = library.show(url) {
+                            EpisodesView(model: model, subscription: show, chosen: chosen) {
+                                path = []
+                                library.unfollow(show)
+                            }
                         }
                     }
                 }
         }
         .tint(.primary)
         .sheet(isPresented: $adding) {
-            AddShowView(library: library) { path = [$0.url] }
+            AddShowView(library: library) { path = [.show($0.url)] }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "opml"), .xml].compactMap(\.self)) { result in
             do {
@@ -55,13 +63,26 @@ struct ShowsView: View {
     private var list: some View {
         List {
             Heading("Shows")
-                .plainRow()
                 .padding(.bottom, 20)
+                .plainRow()
+            Button { path = [.queue] } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "text.line.first.and.arrowtriangle.forward").font(.title2.weight(.bold)).frame(width: 52, height: 52)
+                    Text("Up next").font(.title2.weight(.black))
+                    Spacer()
+                    Text(model.queue.episodes.count, format: .number).font(.title3.weight(.bold)).monospacedDigit()
+                    Image(systemName: "chevron.right").font(.headline).accessibilityHidden(true)
+                }
+                .padding(.vertical, 6)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .plainRow()
             if library.shows.isEmpty {
                 Text("You don't follow any shows yet. Tap + to add one.").font(.title3).plainRow()
             }
             ForEach(library.shows, id: \.url) { show in
-                Button { path = [show.url] } label: {
+                Button { path = [.show(show.url)] } label: {
                     HStack(spacing: 14) {
                         Avatar(url: show.artwork ?? library.colours.artwork(show.url), title: show.title, store: library.artwork)
                         Text(show.title).font(.title2.weight(.black)).tightLines().multilineTextAlignment(.leading)
@@ -104,11 +125,14 @@ struct Heading: View {
             .tightLines(0.8)
             .lineLimit(3)
             .minimumScaleFactor(0.5)
+            // Tight lines leave the last one hanging below the text's own box.
+            .padding(.bottom, 14)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-private extension View {
+extension View {
+    /// A list row that runs edge to edge in one colour.
     func plainRow(_ background: Color = .clear) -> some View {
         listRowInsets(EdgeInsets(top: 0, leading: 28, bottom: 0, trailing: 28))
             .listRowSeparator(.hidden)
