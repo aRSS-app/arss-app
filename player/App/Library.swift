@@ -25,6 +25,7 @@ final class Library {
     }
 
     private(set) var shows: [Subscription] = []
+    let colours: ShowColours
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let fetch: Fetch
@@ -37,6 +38,7 @@ final class Library {
         self.defaults = defaults
         self.folder = folder
         self.fetch = fetch
+        colours = ShowColours(defaults: defaults, fetch: fetch)
         // Only a first launch starts with House Finesse: once saved, an empty list stays empty.
         let saved = defaults.data(forKey: "shows").flatMap { try? JSONDecoder().decode([Saved].self, from: $0) }
             ?? [Saved(title: "House Finesse", url: URL(string: "https://pinecast.com/feed/housefinesse")!)]
@@ -90,6 +92,20 @@ final class Library {
         return added
     }
 
+    /// Loads a show's feed, and its colour if that's new.
+    func open(_ show: Subscription) async {
+        await show.open()
+        await colours.update(show)
+    }
+
+    /// Finds the colours of shows that haven't been opened yet, such as those just imported.
+    func findColours() async {
+        for show in shows where !colours.isKnown(show.url) {
+            if Task.isCancelled { return }
+            await open(show)
+        }
+    }
+
     func unfollow(_ show: Subscription) {
         shows.removeAll { $0 === show }
         show.forget()
@@ -117,7 +133,7 @@ final class Library {
     // MARK: Addresses
 
     /// Tidies a typed or imported address. iOS refuses plain http, and nearly every feed answers on https.
-    static func address(_ text: String) -> URL? {
+    nonisolated static func address(_ text: String) -> URL? {
         var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         for scheme in ["feed://", "http://", "https://", "feed:"] where text.lowercased().hasPrefix(scheme) {
             text.removeFirst(scheme.count)

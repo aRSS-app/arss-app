@@ -7,6 +7,7 @@ import Observation
 final class Subscription {
     let url: URL
     private(set) var title: String
+    private(set) var artwork: URL?
     private(set) var episodes: [Episode] = []
     private(set) var isRefreshing = false
     private(set) var problem: String?
@@ -58,6 +59,7 @@ final class Subscription {
 
     private func show(_ feed: Feed) {
         title = feed.title
+        artwork = feed.artwork
         episodes = feed.episodes
     }
 

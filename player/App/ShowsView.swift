@@ -32,7 +32,7 @@ struct ShowsView: View {
                     }
                 }
         }
-        .tint(.ink)
+        .tint(.primary)
         .sheet(isPresented: $adding) {
             AddShowView(library: library) { path = [$0.url] }
         }
@@ -63,25 +63,24 @@ struct ShowsView: View {
             ForEach(library.shows, id: \.url) { show in
                 Button { path = [show.url] } label: {
                     HStack {
-                        Text(show.title).font(.title2.weight(.semibold)).multilineTextAlignment(.leading)
+                        Text(show.title).font(.title2.weight(.black)).multilineTextAlignment(.leading)
                         Spacer()
                         Image(systemName: "chevron.right").font(.headline).accessibilityHidden(true)
                     }
-                    .padding(.vertical, 18)
+                    .padding(.vertical, 24)
                     .contentShape(.rect)
-                    .overlay(alignment: .bottom) { Rectangle().frame(height: 2) }
                 }
                 .buttonStyle(.plain)
-                .plainRow()
+                .foregroundStyle(Color(library.colours[show.url].ink))
+                .plainRow(Color(library.colours[show.url]))
                 .swipeActions(allowsFullSwipe: false) {
-                    Button("Unfollow", role: .destructive) { library.unfollow(show) }.tint(.ink)
+                    Button("Unfollow", role: .destructive) { library.unfollow(show) }
                 }
             }
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .foregroundStyle(Color.ink)
-        .background(Color.showBackground.ignoresSafeArea())
+        // Runs again when shows are added, for their colours.
+        .task(id: library.shows.map(\.url)) { await library.findColours() }
         .toolbar {
             Menu("Add shows", systemImage: "plus") {
                 Button("Add by address", systemImage: "link") { adding = true }
@@ -108,10 +107,10 @@ struct Heading: View {
 }
 
 private extension View {
-    func plainRow() -> some View {
+    func plainRow(_ background: Color = .clear) -> some View {
         listRowInsets(EdgeInsets(top: 0, leading: 28, bottom: 0, trailing: 28))
             .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
+            .listRowBackground(background)
     }
 }
 
@@ -158,7 +157,7 @@ private struct AddShowView: View {
             }
         }
         .presentationDetents([.medium])
-        // Solid, because the bold colour behind makes small print hard to read.
+        // Solid, because a bold colour behind makes small print hard to read.
         .presentationBackground(Color(.systemGroupedBackground))
         .onAppear { typing = true }
         .onDisappear { checking?.cancel() }

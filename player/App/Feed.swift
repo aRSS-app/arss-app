@@ -3,6 +3,7 @@ import Foundation
 /// A podcast feed, read from its RSS. Feeds are untrusted, so anything unusable is left out.
 struct Feed: Equatable, Sendable {
     var title: String
+    var artwork: URL?
     /// Newest first.
     var episodes: [Episode]
 
@@ -19,8 +20,10 @@ struct Feed: Equatable, Sendable {
         let show = Episode.Show(title: title, feed: url)
         var seen: Set<String> = []
         self.title = title
+        artwork = reader.artwork ?? reader.plainImage
+        let artwork = artwork
         episodes = reader.items
-            .compactMap { $0.episode(of: show, showArtwork: reader.artwork) }
+            .compactMap { $0.episode(of: show, showArtwork: artwork) }
             .filter { seen.insert($0.guid).inserted }
             .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
     }
@@ -64,6 +67,8 @@ private struct FeedItem {
 private final class FeedReader: NSObject, XMLParserDelegate {
     var title: String?
     var artwork: URL?
+    /// RSS's own <image>, which is often tiny. Only used without a podcast cover.
+    var plainImage: URL?
     var items: [FeedItem] = []
     private var path: [String] = []
     private var text = ""
@@ -72,8 +77,8 @@ private final class FeedReader: NSObject, XMLParserDelegate {
         // The parent matters: a channel's <image> has its own <title>, for example.
         switch (path.last, name) {
         case ("channel", "item"): items.append(FeedItem())
-        case ("channel", "itunes:image"): artwork = web(attributes["href"])
-        case ("item", "itunes:image"): items[items.count - 1].artwork = web(attributes["href"])
+        case ("channel", "itunes:image"): artwork = image(attributes["href"])
+        case ("item", "itunes:image"): items[items.count - 1].artwork = image(attributes["href"])
         case ("item", "enclosure"):
             let type = attributes["type"]?.lowercased() ?? ""
             if type.hasPrefix("audio/") || type.isEmpty || type == "application/octet-stream" {
@@ -94,6 +99,7 @@ private final class FeedReader: NSObject, XMLParserDelegate {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         switch (path.last, name) {
         case ("channel", "title"): title = value
+        case ("image", "url") where path.dropLast().last == "channel": plainImage = image(value)
         case ("item", "title"): items[items.count - 1].title = value
         case ("item", "guid"): items[items.count - 1].guid = value
         case ("item", "pubDate"): items[items.count - 1].published = value
@@ -102,6 +108,9 @@ private final class FeedReader: NSObject, XMLParserDelegate {
         }
         text = ""
     }
+
+    /// iOS refuses plain http for images.
+    private func image(_ text: String?) -> URL? { web(text).flatMap { Library.address($0.absoluteString) } }
 
     private func web(_ text: String?) -> URL? {
         guard let url = text.flatMap({ URL(string: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }),

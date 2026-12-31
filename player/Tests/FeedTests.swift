@@ -25,6 +25,7 @@ struct FeedTests {
         <enclosure url="https://example.com/one.mp3?a=1&amp;b=2" type="audio/mpeg"/></item>
         """), url: address)
         #expect(feed.title == "Tea & Biscuits")
+        #expect(feed.artwork?.absoluteString == "https://example.com/show.jpg")
         #expect(feed.episodes == [Episode(
             show: .init(title: "Tea & Biscuits", feed: address), title: "One & only", guid: "abc",
             url: URL(string: "https://example.com/one.mp3?a=1&b=2")!,
@@ -46,6 +47,13 @@ struct FeedTests {
         #expect(feed.episodes.last?.guid == "https://example.com/old.mp3")
         #expect(feed.episodes.last?.artwork?.lastPathComponent == "show.jpg")
         #expect(feed.episodes.last?.duration == 0)
+    }
+
+    @Test func usesThePlainImageWithoutACover() throws {
+        let feed = try Feed(data: Data("""
+        <rss><channel><title>Show</title><image><url>http://example.com/small.png?a=1&#038;b=2</url></image></channel></rss>
+        """.utf8), url: address)
+        #expect(feed.artwork?.absoluteString == "https://example.com/small.png?a=1&b=2")
     }
 
     @Test(arguments: [("95", 95.0), ("02:05", 125), ("1:00:01", 3601), ("", 0), ("soon", 0), ("1:-2", 0), ("nan", 0), ("1:2:3:4", 0)])

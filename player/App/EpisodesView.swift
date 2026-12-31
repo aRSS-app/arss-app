@@ -8,6 +8,8 @@ struct EpisodesView: View {
     let chosen: () -> Void
     let unfollow: () -> Void
 
+    private var colour: ShowColour { model.library.colours[subscription.url] }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -38,11 +40,9 @@ struct EpisodesView: View {
             .padding(.horizontal, 28)
             .padding(.bottom, 28)
         }
-        .foregroundStyle(Color.ink)
-        .tint(.ink)
-        .background(Color.showBackground.ignoresSafeArea())
+        .showColours(colour)
         .refreshable { await subscription.refresh() }
-        .task { await subscription.open() }
+        .task { await model.library.open(subscription) }
         .onChange(of: subscription.title) { model.library.save() }
         .toolbar {
             Menu("Show options", systemImage: "ellipsis") {

@@ -1,9 +1,18 @@
 import SwiftUI
 
 extension Color {
-    // Taken from each show's artwork in a later slice.
-    static let showBackground = Color(red: 1, green: 0.353, blue: 0.122)
-    static let ink = Color(red: 0.078, green: 0.067, blue: 0.059)
+    init(_ colour: ShowColour) { self.init(.sRGB, red: colour.red, green: colour.green, blue: colour.blue) }
+}
+
+extension View {
+    /// Fills the screen with a show's colour, with everything on it in its ink.
+    func showColours(_ colour: ShowColour) -> some View {
+        foregroundStyle(Color(colour.ink))
+            .tint(Color(colour.ink))
+            .background(Color(colour).ignoresSafeArea())
+            // Keeps the status bar and system buttons readable too.
+            .preferredColorScheme(colour.ink == .lightInk ? .dark : .light)
+    }
 }
 
 struct PlayerView: View {
@@ -15,6 +24,7 @@ struct PlayerView: View {
     @State private var dragging: Double?
 
     private var player: Player { model.player }
+    private var colour: ShowColour { model.library.colours[episode.show.feed] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -47,9 +57,10 @@ struct PlayerView: View {
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .foregroundStyle(Color.ink)
-        .tint(.ink)
-        .background(Color.showBackground.ignoresSafeArea())
+        .showColours(colour)
+        .task(id: episode.show.feed) {
+            if let show = model.library.show(episode.show.feed), !model.library.colours.isKnown(show.url) { await model.library.open(show) }
+        }
         .sheet(isPresented: $showingLog) { LogView(model: model) }
         .sheet(isPresented: $showingShows) {
             ShowsView(model: model) { showingShows = false }
@@ -66,8 +77,8 @@ struct PlayerView: View {
                 .labelStyle(.titleOnly)
                 .font(.title.weight(.black))
                 .frame(width: 148, height: 76)
-                .foregroundStyle(Color.showBackground)
-                .background(Color.ink, in: .capsule)
+                .foregroundStyle(Color(colour))
+                .background(Color(colour.ink), in: .capsule)
             Spacer()
             Button("Forward 30 seconds", systemImage: "goforward.30") { player.skip(by: Player.skipForward) }
                 .frame(minWidth: 64, minHeight: 64)

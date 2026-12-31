@@ -13,7 +13,7 @@ final class ShowsUITests: XCTestCase {
         let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8000 * 600))
         buffer.frameLength = buffer.frameCapacity
         try AVAudioFile(forWriting: media, settings: format.settings).write(from: buffer)
-        try feed("Test show", ["First", "Second"]).write(to: folder.appending(path: "housefinesse"))
+        try feed("House Finesse", ["First", "Second"]).write(to: folder.appending(path: "housefinesse"))
         try feed("Another show", ["Other"]).write(to: folder.appending(path: "another"))
         return (folder, media)
     }
