@@ -62,12 +62,13 @@ struct ShowsView: View {
             }
             ForEach(library.shows, id: \.url) { show in
                 Button { path = [show.url] } label: {
-                    HStack {
+                    HStack(spacing: 14) {
+                        Avatar(url: show.artwork ?? library.colours.artwork(show.url), title: show.title, store: library.artwork)
                         Text(show.title).font(.title2.weight(.black)).multilineTextAlignment(.leading)
                         Spacer()
                         Image(systemName: "chevron.right").font(.headline).accessibilityHidden(true)
                     }
-                    .padding(.vertical, 24)
+                    .padding(.vertical, 14)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

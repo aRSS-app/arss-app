@@ -4,7 +4,7 @@ A native iPhone podcast player that keeps its own listening log. The plan and th
 
 Follow shows, choose an episode and it plays in the background with lock screen controls, with every action logged. Each episode picks up where you left it. The last copy of the feed is kept, so the list opens offline; pull down to check for new episodes.
 
-It starts with House Finesse. Tap + on the Shows screen to add a show by its feed address (or its website, if that links to the feed), or to import an OPML file from another podcast app. To unfollow, swipe a show left or use the menu on its page. Your listening log and place in each episode are kept. Each show's colour is the strongest one in its cover art, adjusted if needed so text on it stays readable. Feeds are always fetched over https, because iOS refuses plain http.
+It starts with House Finesse. Tap + on the Shows screen to add a show by its feed address (or its website, if that links to the feed), or to import an OPML file from another podcast app. To unfollow, swipe a show left or use the menu on its page. Your listening log and place in each episode are kept. Each show's colour is the strongest one in its cover art, adjusted if needed so text on it stays readable. Covers are shrunk and kept on the phone, so they also show offline once seen. Feeds are always fetched over https, because iOS refuses plain http.
 
 ## Run it on your iPhone
 

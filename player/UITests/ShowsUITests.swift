@@ -50,6 +50,7 @@ final class ShowsUITests: XCTestCase {
         row("First episode", app).tap()
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["First episode"].exists)
+        XCTAssertGreaterThan(app.staticTexts["First episode"].frame.minY, app.frame.height * 0.45, "The artwork should fill the top half")
         app.buttons["Forward 30 seconds"].tap()
 
         // It opens on the show that's playing.

@@ -44,10 +44,11 @@ final class AppModel {
         }
         #endif
         self.defaults = defaults
-        self.library = library ?? Library(defaults: defaults)
+        let shows = library ?? Library(defaults: defaults)
+        self.library = shows
         self.log = log
         let last = defaults.data(forKey: "episode").flatMap { try? JSONDecoder().decode(Episode.self, from: $0) }
-        player = Player(episode: last, progressInterval: interval, defaults: defaults)
+        player = Player(episode: last, progressInterval: interval, defaults: defaults, images: shows.artwork)
 
         let events = player.events()
         Task {

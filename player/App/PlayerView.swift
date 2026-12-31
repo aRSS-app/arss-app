@@ -27,12 +27,49 @@ struct PlayerView: View {
     private var colour: ShowColour { model.library.colours[episode.show.feed] }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Heading(episode.show.title)
-            Text(episode.title).font(.title2)
-            Spacer(minLength: 0)
+        GeometryReader { screen in
+            VStack(spacing: 0) {
+                // Half the screen, giving way if large text needs the room. The gap below only gets what's left.
+                ArtworkImage(url: episode.artwork, size: .full, store: model.library.artwork) {
+                    Heading(episode.show.title).padding(28)
+                }
+                .frame(maxHeight: (screen.size.height + screen.safeAreaInsets.bottom) / 2)
+                .overlay(alignment: .top) {
+                    // Keeps the clock and battery readable over a busy cover.
+                    LinearGradient(colors: [Color(colour).opacity(0.85), Color(colour).opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 80)
+                }
+                titles.layoutPriority(1)
+                Spacer(minLength: 0).layoutPriority(-1)
+                details.layoutPriority(1)
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .showColours(colour)
+        .task(id: episode.show.feed) {
+            if let show = model.library.show(episode.show.feed), !model.library.colours.isKnown(show.url) { await model.library.open(show) }
+        }
+        .sheet(isPresented: $showingLog) { LogView(model: model) }
+        .sheet(isPresented: $showingShows) {
+            ShowsView(model: model) { showingShows = false }
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    private var titles: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(episode.title).font(.title2.weight(.black)).lineLimit(2)
+            Text(episode.show.title).font(.headline)
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 12) {
             Text(player.duration > 0 ? clock(player.duration - (dragging ?? player.position)) : "–:––")
-                .font(.system(size: 88, weight: .black))
+                .font(.system(size: 72, weight: .black))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -55,17 +92,10 @@ struct PlayerView: View {
             controls
             footer
         }
-        .padding(28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .showColours(colour)
-        .task(id: episode.show.feed) {
-            if let show = model.library.show(episode.show.feed), !model.library.colours.isKnown(show.url) { await model.library.open(show) }
-        }
-        .sheet(isPresented: $showingLog) { LogView(model: model) }
-        .sheet(isPresented: $showingShows) {
-            ShowsView(model: model) { showingShows = false }
-                .presentationDragIndicator(.visible)
-        }
+        .padding(.horizontal, 28)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var controls: some View {

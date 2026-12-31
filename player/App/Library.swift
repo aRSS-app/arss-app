@@ -26,6 +26,7 @@ final class Library {
 
     private(set) var shows: [Subscription] = []
     let colours: ShowColours
+    let artwork: Artwork
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let fetch: Fetch
@@ -39,6 +40,7 @@ final class Library {
         self.folder = folder
         self.fetch = fetch
         colours = ShowColours(defaults: defaults, fetch: fetch)
+        artwork = Artwork(folder: folder.appending(path: "Artwork"), fetch: fetch)
         // Only a first launch starts with House Finesse: once saved, an empty list stays empty.
         let saved = defaults.data(forKey: "shows").flatMap { try? JSONDecoder().decode([Saved].self, from: $0) }
             ?? [Saved(title: "House Finesse", url: URL(string: "https://pinecast.com/feed/housefinesse")!)]

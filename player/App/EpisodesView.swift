@@ -53,11 +53,15 @@ struct EpisodesView: View {
 
     private func row(_ episode: Episode) -> some View {
         let isCurrent = episode.id == model.player.episode?.id
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(episode.title)
-                .font(.title3.weight(isCurrent ? .black : .semibold))
-                .multilineTextAlignment(.leading)
-            Text(details(episode, isCurrent: isCurrent)).font(.subheadline)
+        return HStack(spacing: 14) {
+            // The feed reader has already fallen back to the show's cover for episodes without their own.
+            Avatar(url: episode.artwork, title: episode.title, store: model.library.artwork)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(episode.title)
+                    .font(.title3.weight(isCurrent ? .black : .semibold))
+                    .multilineTextAlignment(.leading)
+                Text(details(episode, isCurrent: isCurrent)).font(.subheadline)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 14)

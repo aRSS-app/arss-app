@@ -101,6 +101,9 @@ final class ShowColours {
 
     subscript(feed: URL) -> ShowColour { saved[feed]?.colour ?? .standard }
 
+    /// The cover the colour came from, which is known before the feed has been opened.
+    func artwork(_ feed: URL) -> URL? { saved[feed]?.artwork }
+
     func isKnown(_ feed: URL) -> Bool { saved[feed] != nil }
 
     /// Works out a show's colour, if it's new or its artwork has changed. A failure just leaves the colour as it is.

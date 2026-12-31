@@ -21,6 +21,7 @@ final class Player {
     @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private let progressInterval: TimeInterval
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let images: Artwork?
     @ObservationIgnored private var listeners: [UUID: AsyncStream<ListeningEvent>.Continuation] = [:]
     @ObservationIgnored private var lastEvent = Date.distantPast
     @ObservationIgnored private var resumeAfterInterruption = false
@@ -30,9 +31,10 @@ final class Player {
     @ObservationIgnored private var artwork: MPMediaItemArtwork?
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
 
-    init(episode: Episode? = nil, progressInterval: TimeInterval = 120, defaults: UserDefaults = .standard) {
+    init(episode: Episode? = nil, progressInterval: TimeInterval = 120, defaults: UserDefaults = .standard, images: Artwork? = nil) {
         self.progressInterval = progressInterval
         self.defaults = defaults
+        self.images = images
         observePlayback()
         observeAudioSession()
         addRemoteCommands()
@@ -324,9 +326,7 @@ final class Player {
     }
 
     private func loadArtwork(_ url: URL?) async {
-        guard let url,
-              let (data, _) = try? await URLSession.shared.data(from: url),
-              let image = UIImage(data: data), !Task.isCancelled else { return }
+        guard let url, let image = await images?.image(url, .full), !Task.isCancelled else { return }
         artwork = Self.artwork(image)
         updateNowPlaying()
     }

@@ -16,7 +16,7 @@ The same aim as aRSS, reclaiming content from the algorithm, applied to audio an
 - OPML import of subscriptions, feed parsing, downloads
 - Queue with per-show priority, play order and keep limit; older episodes are marked expired, not played
 - Chapters (next and previous jump chapters) and transcripts where the feed provides them
-- Minimalist design: big type, bold colour, a colour per show taken from its artwork
+- Minimalist design: big type, bold colour, a colour per show taken from its artwork. The cover fills the top half of the player, and lists have round covers
 
 ## Listening log
 
@@ -72,7 +72,7 @@ Each unbroken stretch of listening becomes one `play` action; a pause, seek or s
 ## Build order
 
 1. One episode playing in the background, with lock screen controls and the event log (built; the log is in the app's own folder in Files, and choosing another folder comes later)
-2. OPML, feeds and subscriptions (built: add a show by feed or website address, import OPML, unfollow, and a colour per show from its artwork; OPML export comes later)
+2. OPML, feeds and subscriptions (built: add a show by feed or website address, import OPML, unfollow, and a colour per show from its artwork, with show and episode covers throughout; OPML export comes later)
 3. Queue and per-show rules
 4. Downloads
 5. Chapters, then transcripts
