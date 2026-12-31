@@ -18,7 +18,7 @@ The same aim as aRSS, reclaiming content from the algorithm, applied to audio an
 - Chapters (next and previous jump chapters) and transcripts where the feed provides them
 - Minimalist design: big type, bold colour, a colour per show taken from its artwork. The cover fills the top half of the player, and lists have round covers
 
-## Show notes (next)
+## Show notes (after downloads)
 
 An episode's description from its feed, on a card in the show's colour.
 
@@ -62,7 +62,7 @@ The aim is to play anything the listener has or can subscribe to, in one queue a
 - The [API](https://developers.soundcloud.com/docs/api/guide) can stream other public tracks, unless the uploader restricts them. It needs a registered app and a secret, which can't be kept safe inside an app, so it would need a small server
 - Its [terms](https://developers.soundcloud.com/docs/api/terms-of-use) rule out downloads and offline listening, and using the audio as input to AI, so no downloads or made-on-the-phone transcripts for those tracks
 
-**Order:** video in feeds first. Files and folders (which covers Bandcamp) come after chapters, then SoundCloud feeds from a profile address. The SoundCloud API only if feeds prove too thin.
+**Order:** all after chapters. Video in feeds first, then files and folders (which covers Bandcamp), then SoundCloud feeds from a profile address. The SoundCloud API only if feeds prove too thin.
 
 ## Chapters and transcripts (later)
 
@@ -158,10 +158,10 @@ The Listening log screen shows the latest events and can share today's file. Sti
 1. One episode playing in the background, with lock screen controls and the event log (built; the log is in the app's own folder in Files, and choosing another folder comes later)
 2. OPML, feeds and subscriptions (built: add a show by feed or website address, import OPML, unfollow, and a colour per show from its artwork, with show and episode covers throughout; OPML export comes later)
 3. Queue and per-show rules (built: a queue you fill and order by hand, which plays on by itself, then each show's own episodes by priority, play order and keep limit; checking for new episodes while nothing is playing comes later)
-4. Show notes
-5. Downloads
-6. Seeing and sharing the listening log
-7. Video in feeds
-8. Chapters
+4. Downloads
+5. Show notes
+6. Chapters
+7. Seeing and sharing the listening log
+8. Video in feeds
 9. Files and iCloud folders, then SoundCloud feeds
 10. Transcripts
