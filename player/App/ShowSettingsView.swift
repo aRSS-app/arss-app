@@ -1,10 +1,17 @@
 import SwiftUI
 
-/// One show's own settings: whether its new episodes queue themselves, and how.
+/// One show's own settings: whether its new episodes queue themselves and how, and whether they're downloaded.
 struct ShowSettingsView: View {
-    let rules: QueueRules
+    let model: AppModel
     let show: Subscription
     @Environment(\.dismiss) private var dismiss
+
+    private var rules: QueueRules { model.library.rules }
+    private var downloads: Downloads { model.downloads }
+    /// All but the one that's playing, which is using its file.
+    private var removable: [Downloads.Record] {
+        downloads.stored(from: show.url).filter { $0.episode.id != model.player.episode?.id }
+    }
 
     var body: some View {
         NavigationStack {
@@ -33,6 +40,21 @@ struct ShowSettingsView: View {
                     } else {
                         Text("Priority 1 plays first, after anything you queue yourself. Episodes older than the ones you keep are marked Expired, but you can still play them.")
                     }
+                }
+                Section {
+                    Toggle("Download queued episodes", isOn: Binding(
+                        get: { downloads.isAutomatic(show.url) },
+                        set: { downloads.setAutomatic(show.url, $0) }
+                    ))
+                    .tint(.green)
+                    if !removable.isEmpty {
+                        let size = Int64(removable.reduce(0) { $0 + $1.bytes }).formatted(.byteCount(style: .file))
+                        Button("Remove \(removable.count) \(removable.count == 1 ? "download" : "downloads") (\(size))", role: .destructive) {
+                            for record in removable { downloads.remove(record.episode) }
+                        }
+                    }
+                } footer: {
+                    Text("Downloads this show's next \(Downloads.ahead) queued episodes on Wi-Fi, and deletes each one once it's played or leaves the queue. To keep any other episode, hold it and choose Download.")
                 }
             }
             .navigationTitle(show.title)

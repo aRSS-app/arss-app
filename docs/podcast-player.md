@@ -1,6 +1,6 @@
 # aRSS player: a native companion app
 
-Status: slices one to three are built, in [player/](../player). Written 27 December 2026.
+Status: slices one to four are built, in [player/](../player). Written 27 December 2026.
 
 The same aim as aRSS, reclaiming content from the algorithm, applied to audio and video, with creators seeing engagement and getting rewarded.
 
@@ -18,7 +18,7 @@ The same aim as aRSS, reclaiming content from the algorithm, applied to audio an
 - Chapters (next and previous jump chapters) and transcripts where the feed provides them
 - Minimalist design: big type, bold colour, a colour per show taken from its artwork. The cover fills the top half of the player, and lists have round covers
 
-## Show notes (after downloads)
+## Show notes (next)
 
 An episode's description from its feed, on a card in the show's colour.
 
@@ -158,7 +158,7 @@ The Listening log screen shows the latest events and can share today's file. Sti
 1. One episode playing in the background, with lock screen controls and the event log (built; the log is in the app's own folder in Files, and choosing another folder comes later)
 2. OPML, feeds and subscriptions (built: add a show by feed or website address, import OPML, unfollow, and a colour per show from its artwork, with show and episode covers throughout; OPML export comes later)
 3. Queue and per-show rules (built: a queue you fill and order by hand, which plays on by itself, then each show's own episodes by priority, play order and keep limit; checking for new episodes while nothing is playing comes later)
-4. Downloads
+4. Downloads (built: by hand on any connection, or a show's queued episodes on Wi-Fi, cleared up once played or expired)
 5. Show notes
 6. Chapters
 7. Seeing and sharing the listening log

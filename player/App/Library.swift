@@ -30,6 +30,7 @@ final class Library {
     let rules: QueueRules
     /// Called when any show's episodes have loaded.
     @ObservationIgnored var onLoad: (() -> Void)?
+    @ObservationIgnored var onUnfollow: ((URL) -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let fetch: Fetch
@@ -122,6 +123,7 @@ final class Library {
     func unfollow(_ show: Subscription) {
         shows.removeAll { $0 === show }
         rules[show.url] = nil
+        onUnfollow?(show.url)
         show.forget()
         save()
     }

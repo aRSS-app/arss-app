@@ -26,7 +26,11 @@ struct QueueView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(episode.title).font(.title3.weight(.black)).tightLines().multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text([episode.show.title, model.place(in: episode)].compactMap(\.self).joined(separator: " · ")).font(.subheadline)
+                            HStack(spacing: 5) {
+                                DownloadMark(state: model.downloads.state(of: episode))
+                                Text([episode.show.title, model.place(in: episode)].compactMap(\.self).joined(separator: " · "))
+                            }
+                            .font(.subheadline)
                         }
                         Spacer(minLength: 0)
                         if !queue.isAutomatic(episode) {

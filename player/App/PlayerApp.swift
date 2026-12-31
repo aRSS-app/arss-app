@@ -15,9 +15,14 @@ struct PlayerApp: App {
                 }
             }
             .onChange(of: phase, initial: true) {
-                if phase == .active { Task { await model.library.openAutomatic() } }
+                if phase == .active {
+                    model.downloads.retry()
+                    Task { await model.library.openAutomatic() }
+                }
             }
         }
+        // iOS starts the app for a moment when downloads finish while it's closed.
+        .backgroundTask(.urlSession(Downloads.background)) { await model.downloads.eventsDelivered() }
     }
 }
 
@@ -27,16 +32,19 @@ final class AppModel {
     let player: Player
     let library: Library
     let queue: Queue
+    let downloads: Downloads
     let log: EventLog
     private(set) var recent: [ListeningEvent] = []
     private(set) var logProblem: String?
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var isUpdatingDownloads = false
 
     init() {
         var interval = 120.0
         var defaults = UserDefaults.standard
         var library: Library?
         var log = EventLog()
+        var downloads: Downloads?
         #if DEBUG
         // Launch arguments for testing: -fixtures <folder URL> -media <file URL> -progress <seconds>
         let arguments = UserDefaults.standard
@@ -49,19 +57,34 @@ final class AppModel {
             log = EventLog(folder: folder.appending(path: "Listening log"))
             library = Library(defaults: defaults, folder: folder) { try Data(contentsOf: fixtures.appending(path: $0.lastPathComponent)) }
         }
+        if let media = arguments.string(forKey: "media").flatMap(URL.init) {
+            // Only an ordinary session can read a file.
+            downloads = Downloads(defaults: defaults, folder: .temporaryDirectory.appending(path: "Test downloads"), configuration: .default) { _ in media }
+        }
         #endif
         self.defaults = defaults
         let shows = library ?? Library(defaults: defaults)
         self.library = shows
         queue = Queue(defaults: defaults)
+        let kept = downloads ?? Downloads(defaults: defaults)
+        self.downloads = kept
         self.log = log
         let last = defaults.data(forKey: "episode").flatMap { try? JSONDecoder().decode(Episode.self, from: $0) }
-        player = Player(episode: last, progressInterval: interval, defaults: defaults, images: shows.artwork)
+        player = Player(episode: last, progressInterval: interval, defaults: defaults, images: shows.artwork) { kept.file(for: $0) }
 
         // Straight away rather than from the event stream, so iOS doesn't suspend the app in a silent gap.
         player.onFinish = { [weak self] in
-            if let next = self?.queue.next() { self?.choose(next) }
+            guard let self else { return }
+            if let episode = player.episode { self.downloads.finished(episode) }
+            if let next = queue.next() { choose(next) }
         }
+        queue.onChange = { [weak self] in self?.updateDownloads() }
+        kept.onChange = { [weak self] in self?.updateDownloads() }
+        shows.onUnfollow = { [weak self] feed in
+            guard let self else { return }
+            self.downloads.forget(feed, keeping: queue.episodes + [player.episode].compactMap(\.self))
+        }
+        updateDownloads()
         shows.rules.onChange = { [weak self] in self?.fillQueue() }
         shows.onLoad = { [weak self] in self?.fillQueue() }
         let events = player.events()
@@ -88,6 +111,7 @@ final class AppModel {
         queue.take(episode)
         player.start(episode)
         fillQueue()
+        updateDownloads()
         // The app only runs in the background while something plays, so this is the time to look for new episodes.
         Task { await library.openAutomatic() }
     }
@@ -100,6 +124,16 @@ final class AppModel {
             isDone: { $0.id == player.episode?.id || player.progress(of: $0) == .played },
             isStarted: { player.progress(of: $0) != .unplayed }
         )
+    }
+
+    /// Waits for the current change to finish: an episode has left the queue just before it becomes the one playing.
+    private func updateDownloads() {
+        guard !isUpdatingDownloads else { return }
+        isUpdatingDownloads = true
+        Task {
+            isUpdatingDownloads = false
+            downloads.update(queue: queue.episodes, current: player.episode) { player.progress(of: $0) }
+        }
     }
 
     /// Never started, and older than the episodes its show keeps.

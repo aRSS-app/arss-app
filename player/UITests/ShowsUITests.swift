@@ -147,6 +147,53 @@ final class ShowsUITests: XCTestCase {
         XCTAssertLessThan(row("First episode", app).frame.minY, row("Second episode", app).frame.minY)
     }
 
+    func testDownloadsQueuedEpisodesAndClearsThemUp() throws {
+        let app = try launch()
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 10))
+        row("House Finesse", app).tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 10))
+        func waitFor(_ title: String, _ condition: String) {
+            let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND \(condition)", title)).firstMatch
+            XCTAssertTrue(found.waitForExistence(timeout: 10), row(title, app).label)
+        }
+
+        // By hand.
+        row("First episode", app).press(forDuration: 1.2)
+        app.buttons["Download"].tap()
+        waitFor("First episode", "label CONTAINS 'Downloaded'")
+        row("First episode", app).press(forDuration: 1.2)
+        app.buttons["Remove download"].tap()
+        waitFor("First episode", "NOT label CONTAINS 'Downloaded'")
+
+        // By itself, once queued.
+        app.buttons["Show options"].tap()
+        app.buttons["Settings"].tap()
+        let toggle = app.switches["Download queued episodes"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.switches.firstMatch.tap()
+        app.buttons["Done"].tap()
+        app.buttons["Add First episode to the queue"].tap()
+        waitFor("First episode", "label CONTAINS 'Downloaded'")
+        XCTAssertFalse(row("Second episode", app).label.contains("Downloaded"))
+
+        // It's still there while it plays, and gone once it's over and something else is playing.
+        row("First episode", app).tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        app.buttons["Shows"].tap()
+        waitFor("First episode", "label CONTAINS 'Downloaded'")
+        app.buttons["Add Second episode to the queue"].tap()
+        waitFor("Second episode", "label CONTAINS 'Downloaded'")
+        // On a show's page, pulling down refreshes instead of closing the sheet.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add shows"].waitForExistence(timeout: 5))
+        app.swipeDown(velocity: .fast)
+        app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertTrue(app.staticTexts["Second episode"].waitForExistence(timeout: 10))
+        app.buttons["Shows"].tap()
+        waitFor("First episode", "NOT label CONTAINS 'Downloaded'")
+        waitFor("Second episode", "label CONTAINS 'Downloaded'")
+    }
+
     func testAddingAndUnfollowingShows() throws {
         let app = try launch()
         XCTAssertTrue(app.buttons["Add shows"].waitForExistence(timeout: 10))

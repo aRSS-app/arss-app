@@ -25,6 +25,8 @@ final class Player {
     @ObservationIgnored private let progressInterval: TimeInterval
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let images: Artwork?
+    /// Finds the downloaded copy of an episode. Without one it's streamed.
+    @ObservationIgnored private let file: (Episode) -> URL?
     @ObservationIgnored private var listeners: [UUID: AsyncStream<ListeningEvent>.Continuation] = [:]
     @ObservationIgnored private var lastEvent = Date.distantPast
     @ObservationIgnored private var resumeAfterInterruption = false
@@ -34,10 +36,11 @@ final class Player {
     @ObservationIgnored private var artwork: MPMediaItemArtwork?
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
 
-    init(episode: Episode? = nil, progressInterval: TimeInterval = 120, defaults: UserDefaults = .standard, images: Artwork? = nil) {
+    init(episode: Episode? = nil, progressInterval: TimeInterval = 120, defaults: UserDefaults = .standard, images: Artwork? = nil, file: @escaping (Episode) -> URL? = { _ in nil }) {
         self.progressInterval = progressInterval
         self.defaults = defaults
         self.images = images
+        self.file = file
         observePlayback()
         observeAudioSession()
         addRemoteCommands()
@@ -83,7 +86,7 @@ final class Player {
         position = 0
         seekTarget = nil
         resumeAfterInterruption = false
-        player.replaceCurrentItem(with: AVPlayerItem(url: new.url))
+        player.replaceCurrentItem(with: AVPlayerItem(url: file(new) ?? new.url))
         observeStatus()
         if case .started(let saved) = progress(of: new) { move(to: saved) }
 
@@ -110,7 +113,7 @@ final class Player {
         if player.currentItem?.status == .failed {
             // A failed item can't be reused, so start again with a fresh one.
             let place = position
-            player.replaceCurrentItem(with: AVPlayerItem(url: episode.url))
+            player.replaceCurrentItem(with: AVPlayerItem(url: file(episode) ?? episode.url))
             move(to: place)
             observeStatus()
         }

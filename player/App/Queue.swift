@@ -14,6 +14,7 @@ final class Queue {
     @ObservationIgnored private var skipped: Set<String> {
         didSet { if skipped != oldValue { defaults.set(skipped.sorted(), forKey: "queue.skipped") } }
     }
+    @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults) {
@@ -27,7 +28,9 @@ final class Queue {
     }
 
     private func save(_ episodes: [Episode], _ key: String, unless old: [Episode]) {
-        if episodes != old { defaults.set(try? JSONEncoder().encode(episodes), forKey: key) }
+        guard episodes != old else { return }
+        defaults.set(try? JSONEncoder().encode(episodes), forKey: key)
+        onChange?()
     }
 
     var episodes: [Episode] { placed + automatic }

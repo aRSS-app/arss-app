@@ -50,6 +50,7 @@ struct EpisodesView: View {
                                 Button("Add to queue", systemImage: "plus.circle") { model.queue.add(episode) }
                             }
                         }
+                        DownloadButtons(downloads: model.downloads, episode: episode, isCurrent: episode.id == model.player.episode?.id)
                     }
                 }
             }
@@ -59,7 +60,7 @@ struct EpisodesView: View {
         .showColours(colour)
         .refreshable { await subscription.refresh() }
         .task { await model.library.open(subscription) }
-        .sheet(isPresented: $showingSettings) { ShowSettingsView(rules: model.library.rules, show: subscription) }
+        .sheet(isPresented: $showingSettings) { ShowSettingsView(model: model, show: subscription) }
         .onChange(of: subscription.title) { model.library.save() }
         .toolbar {
             Menu("Show options", systemImage: "ellipsis") {
@@ -79,11 +80,14 @@ struct EpisodesView: View {
                     .font(.title3.weight(isCurrent ? .black : .semibold))
                     .tightLines()
                     .multilineTextAlignment(.leading)
-                Text([
-                    episode.published?.formatted(date: .abbreviated, time: .omitted),
-                    model.isExpired(episode, in: subscription) ? "Expired" : model.place(in: episode),
-                ].compactMap(\.self).joined(separator: " · "))
-                    .font(.subheadline)
+                HStack(spacing: 5) {
+                    DownloadMark(state: model.downloads.state(of: episode))
+                    Text([
+                        episode.published?.formatted(date: .abbreviated, time: .omitted),
+                        model.isExpired(episode, in: subscription) ? "Expired" : model.place(in: episode),
+                    ].compactMap(\.self).joined(separator: " · "))
+                }
+                .font(.subheadline)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
