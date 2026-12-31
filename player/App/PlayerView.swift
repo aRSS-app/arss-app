@@ -72,7 +72,7 @@ struct PlayerView: View {
         }
         .sheet(item: $sheet) { page in
             switch page {
-            case .log: LogView(model: model)
+            case .log: ListeningView(model: model)
             case .shows, .queue:
                 ShowsView(model: model, opening: page == .queue ? .queue : nil) { sheet = nil }
                     .presentationDragIndicator(.visible)
@@ -298,7 +298,7 @@ struct PlayerView: View {
     }
 
     private var log: some View {
-        Button { sheet = .log } label: { Pill("Log", icon: "list.bullet", colour: colour) }
+        Button { sheet = .log } label: { Pill("Log", icon: "chart.bar.fill", colour: colour) }
             .accessibilityLabel("Listening log")
     }
 }
@@ -417,50 +417,8 @@ private extension ListeningEvent.Output {
     }
 }
 
-/// The latest events, mainly for checking the log on a test drive.
-struct LogView: View {
-    let model: AppModel
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List(Array(model.recent.enumerated()), id: \.offset) { _, event in
-                VStack(alignment: .leading) {
-                    Text(title(event)).font(.headline)
-                    Text(event.episode.title).font(.subheadline)
-                    Text("\(event.ts.formatted(date: .omitted, time: .standard)) · \(place(event)) · \(event.output.name) (\(event.output.type))")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .overlay {
-                if model.recent.isEmpty {
-                    ContentUnavailableView("Nothing yet", systemImage: "waveform", description: Text("Press play and every action shows up here."))
-                }
-            }
-            .navigationTitle("Listening log")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    if let latest = model.recent.first { ShareLink(item: model.log.file(for: latest.ts)) }
-                }
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-        }
-    }
-
-    private func title(_ event: ListeningEvent) -> String {
-        let name = event.event.rawValue.capitalized
-        guard let reason = event.reason else { return name }
-        return "\(name): \(reason.rawValue.replacingOccurrences(of: "_", with: " "))"
-    }
-
-    private func place(_ event: ListeningEvent) -> String {
-        let end = clock(Double(event.position))
-        return event.from.map { "\(clock(Double($0))) to \(end)" } ?? end
-    }
-}
-
-private func clock(_ seconds: Double) -> String {
+/// A length or place in an episode, as 12:34 or 1:02:03.
+func clock(_ seconds: Double) -> String {
     let duration = Duration.seconds(max(0, seconds.rounded()))
     return duration.formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
 }

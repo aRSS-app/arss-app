@@ -30,8 +30,9 @@ final class ShowsUITests: XCTestCase {
         return Data(#"<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>\#(show)</title>\#(items)</channel></rss>"#.utf8)
     }
 
-    private func launch() throws -> XCUIApplication {
+    private func launch(prepare: (URL) throws -> Void = { _ in }) throws -> XCUIApplication {
         let (folder, media) = try fixtures()
+        try prepare(folder)
         let app = XCUIApplication()
         // The app keeps its own files in there too.
         addTeardownBlock { @MainActor in
@@ -295,5 +296,60 @@ final class ShowsUITests: XCTestCase {
         // Unfollowing doesn't stop what's playing.
         app.swipeDown(velocity: .fast)
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+    }
+
+    func testSeeingAndSharingTheLog() throws {
+        let app = try launch { folder in
+            let start = Date.now.addingTimeInterval(-3600)
+            func line(_ event: String, _ after: Double, _ position: Int, show: String = "House Finesse", feed: String = "https://example.com/housefinesse") -> String {
+                let time = start.addingTimeInterval(after).ISO8601Format()
+                return #"{"duration":600,"episode":{"guid":"First","title":"First episode","url":"https://example.com/0.mp3"},"event":"\#(event)","output":{"name":"Sam's AirPods","type":"bluetooth"},"position":\#(position),"show":{"feed":"\#(feed)","title":"\#(show)"},"speed":1,"ts":"\#(time)"}"#
+            }
+            let paid = "https://example.com/paid?token=abc"
+            let lines = [line("play", 0, 0), line("pause", 300, 300), line("play", 400, 0, show: "Paid show", feed: paid), line("pause", 520, 120, show: "Paid show", feed: paid)]
+            let log = folder.appending(path: "Saved/Listening log")
+            try FileManager.default.createDirectory(at: log, withIntermediateDirectories: true)
+            let day = Calendar.current.dateComponents([.year, .month, .day], from: start)
+            let name = String(format: "%04d-%02d-%02d.jsonl", day.year!, day.month!, day.day!)
+            try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: log.appending(path: name))
+        }
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 10))
+        row("House Finesse", app).tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 10))
+        row("Second episode", app).tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        app.buttons["Pause"].tap()
+        app.buttons["Listening log"].tap()
+
+        // Listening from before the app was opened is included.
+        let total = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '7 min'")).firstMatch
+        XCTAssertTrue(total.waitForExistence(timeout: 10), app.debugDescription)
+        app.buttons["Year"].tap()
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Later"].isEnabled)
+
+        app.buttons["Share"].tap()
+        app.buttons["Share a picture"].tap()
+        XCTAssertTrue(app.images["The picture that will be shared"].waitForExistence(timeout: 10))
+        app.buttons["Cancel"].tap()
+
+        // A show with a private address starts switched off, and names of outputs are never in the file.
+        app.buttons["Share"].tap()
+        app.buttons["Export the log"].tap()
+        let shown = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'House Finesse'")).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 5))
+        XCTAssertEqual(shown.value as? String, "1")
+        XCTAssertEqual(app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Paid show'")).firstMatch.value as? String, "0")
+        app.buttons["See what will be shared"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'housefinesse'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'token' OR label CONTAINS 'Sam'")).firstMatch.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Cancel"].tap()
+
+        let episode = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'First episode' AND label CONTAINS 'Got to 50%'")).firstMatch
+        for _ in 0..<6 where !episode.isHittable { app.swipeUp() }
+        episode.tap()
+        XCTAssertTrue(app.staticTexts["Heard 50% in 5 min"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Paused at 5:00'")).firstMatch.exists)
     }
 }

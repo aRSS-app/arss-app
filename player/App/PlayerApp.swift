@@ -26,7 +26,7 @@ struct PlayerApp: App {
     }
 }
 
-/// Joins the player to the library and the log, and keeps the latest events for the screen.
+/// Joins the player to the library and the log, and saves what it announces.
 @MainActor @Observable
 final class AppModel {
     let player: Player
@@ -34,7 +34,8 @@ final class AppModel {
     let queue: Queue
     let downloads: Downloads
     let log: EventLog
-    private(set) var recent: [ListeningEvent] = []
+    /// How many events have been saved since the app opened, so a screen showing the log knows when to look again.
+    private(set) var logged = 0
     private(set) var logProblem: String?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var isUpdatingDownloads = false
@@ -91,10 +92,10 @@ final class AppModel {
         let events = player.events()
         Task {
             for await event in events {
-                recent = Array(([event] + recent).prefix(20))
                 do {
                     try await log.append(event)
                     logProblem = nil
+                    logged += 1
                 } catch {
                     logProblem = "Couldn't save the listening log: \(error.localizedDescription)"
                 }

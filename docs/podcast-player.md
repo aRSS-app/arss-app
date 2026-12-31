@@ -1,6 +1,6 @@
 # aRSS player: a native companion app
 
-Status: slices one to five are built, in [player/](../player). Written 27 December 2026.
+Status: slices one to six are built, in [player/](../player). Written 27 December 2026.
 
 The same aim as aRSS, reclaiming content from the algorithm, applied to audio and video, with creators seeing engagement and getting rewarded.
 
@@ -114,31 +114,29 @@ Each unbroken stretch of listening becomes one `play` action; a pause, seek or s
 
 [oPodSync](https://github.com/kd2org/opodsync) is a self-hosted server that accepts these actions. The [Open Podcast API](https://openpodcastapi.org/specs) is still in progress and its published specs only cover subscriptions (checked 29 December 2026), so it can't carry listening history yet.
 
-### Seeing and sharing the log (later)
+### Seeing and sharing the log
 
-The Listening log screen shows the latest events and can share today's file. Still to design:
+Built, in the player, worked out on the phone from the raw events, so a new view also covers old listening:
 
-**Seeing it**
+- **A week, month or year:** time listened, by day or month, show, time of day, output and speed, with how far each episode got
+- **One episode:** which parts were heard, replayed or never reached, and each sitting with its pauses, jumps and changes
+- **A picture:** a card for a period or an episode
+- **The data:** a period or everything, as JSON Lines or gPodder actions
 
-- One episode as a timeline: what was played, skipped and replayed, with pauses, speed and output changes marked along it, and chapters behind it once they're in
-- A day, week or year: hours listened, by show, time of day, speed and output
-- Habits: what gets finished, what gets dropped and where
-- Everything is worked out from the raw events, so a new view also covers old listening
-
-**Sharing it**
-
-- Take out all the data: any range of days, as JSON Lines, or as gPodder actions for other apps
-- Share a picture: a card for one episode, a week or a year, made on the phone
-- Send it to aRSS, so the charts can also be seen on a bigger screen and MCP can answer questions about it
-- Creator totals stay separate and opt-in (see below)
+Time listened is real time: the distance covered divided by the speed, and never more than the time that passed. If the app is cut off, listening counts up to the last event saved.
 
 **Before anything is shared**
 
 - Show exactly what will be sent, and send nothing by itself
-- Leave out output names, which often contain the listener's name ("Sam's AirPods"), and keep only the type
-- Leave out private feed addresses, which can contain a subscriber's own key
+- Output names often contain the listener's name ("Sam's AirPods"), so an exported `output` has its type as its name
+- Feed addresses can contain a subscriber's own key. Shows whose address looks private are left out unless the listener switches them on. It can only be a guess
 
-**To decide:** which view comes first, whether the charts live in the player, in aRSS or both, and who sharing is mainly for (friends, creators or other apps)
+**Still to come**
+
+- Chapters behind an episode's timeline, and which ones get played, skipped or replayed
+- Habits over time: where episodes tend to be dropped
+- Sending it to aRSS, so the charts can be seen on a bigger screen and MCP can answer questions about it
+- Creator totals, separate and opt-in (see below)
 
 ## What aRSS needs to join up
 
@@ -161,8 +159,8 @@ The Listening log screen shows the latest events and can share today's file. Sti
 3. Queue and per-show rules (built: a queue you fill and order by hand, which plays on by itself, then each show's own episodes by priority, play order and keep limit; checking for new episodes while nothing is playing comes later)
 4. Downloads (built: by hand on any connection, or a show's queued episodes on Wi-Fi, cleared up once played or expired)
 5. Show notes (built: on the back of the cover, or from an episode list, with links and times to tap)
-6. Chapters
-7. Seeing and sharing the listening log
+6. Seeing and sharing the listening log (built: a week, month or year, one episode's timeline, pictures to share, and exports as JSON Lines or gPodder; sending it to aRSS comes later)
+7. Chapters, including in the log
 8. Video in feeds
 9. Files and iCloud folders, then SoundCloud feeds
 10. Transcripts

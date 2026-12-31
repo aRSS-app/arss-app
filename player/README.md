@@ -26,7 +26,14 @@ With a free Apple account the app stops opening after 7 days; press Run again to
 
 ## Find the log
 
-In the Files app: On My iPhone, aRSS player, Listening log. There's one `.jsonl` file per day. The Listening log button in the app shows the latest events and can share today's file.
+In the Files app: On My iPhone, aRSS player, Listening log. There's one `.jsonl` file per day. These files are the full record and are never changed.
+
+The Log button in the app shows your listening for a week, month or year: the total, a bar for each day or month, and how it splits between shows, times of day, outputs and speeds. Time is real time, so an hour played at 2× counts as half an hour. Everything is worked out from the files each time, so older listening is included. Tap an episode to see which parts you heard, replayed or skipped, and what happened each time you played it.
+
+The share button there has two choices, and both show you what will be shared first. Nothing is sent by itself.
+
+- **Share a picture:** a card for the period, or for one episode from its own page.
+- **Export the log:** the period or everything, as JSON Lines (the full log) or [gPodder](https://gpoddernet.readthedocs.io/en/latest/api/reference/events.html) actions. Names of headphones and cars are left out. Paid shows often have an address that's yours alone, so shows with an address that looks private start switched off. That's a guess, so check the list.
 
 ## Tests
 
