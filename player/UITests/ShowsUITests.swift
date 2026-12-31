@@ -22,7 +22,8 @@ final class ShowsUITests: XCTestCase {
         let items = titles.enumerated().map { index, title in
             """
             <item><title>\(title) episode</title><guid>\(title)</guid>
-            <pubDate>Thu, 0\(index + 1) Jan 2026 07:00:00 +0000</pubDate><itunes:duration>600</itunes:duration>
+            <pubDate>Thu, 0\(index + 1) Jan 2026 07:00:00 +0000</pubDate>
+            <description>&lt;p&gt;About \(title) with a &lt;a href="https://example.com"&gt;link&lt;/a&gt;&lt;/p&gt;&lt;p&gt;05:00 Middle&lt;/p&gt;</description><itunes:duration>600</itunes:duration>
             <enclosure url="https://example.com/\(index).mp3" type="audio/mpeg"/></item>
             """
         }.joined()
@@ -192,6 +193,41 @@ final class ShowsUITests: XCTestCase {
         app.buttons["Shows"].tap()
         waitFor("First episode", "NOT label CONTAINS 'Downloaded'")
         waitFor("Second episode", "label CONTAINS 'Downloaded'")
+    }
+
+    func testTurningTheCoverOver() throws {
+        let app = try launch()
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 10))
+        row("House Finesse", app).tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 10))
+        let notes = app.textViews["Show notes text"]
+
+        // Reading before playing.
+        row("First episode", app).press(forDuration: 1.2)
+        app.buttons["Show notes"].tap()
+        XCTAssertTrue(notes.waitForExistence(timeout: 5))
+        XCTAssertTrue((notes.value as? String ?? "").contains("About First with a link"), notes.debugDescription)
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(notes.waitForNonExistence(timeout: 5))
+
+        row("Second episode", app).tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        XCTAssertFalse(notes.exists)
+        app.buttons["Show notes"].tap()
+        XCTAssertTrue(notes.waitForExistence(timeout: 5))
+        XCTAssertTrue((notes.value as? String ?? "").contains("About Second"), notes.debugDescription)
+        XCTAssertFalse(app.buttons["Show notes"].exists)
+
+        // A time jumps there, and a sideways swipe turns it over and back.
+        notes.links["05:00"].tap()
+        XCTAssertTrue(app.sliders.matching(NSPredicate(format: "value BEGINSWITH '30'")).firstMatch.waitForExistence(timeout: 5), app.sliders.firstMatch.debugDescription)
+        notes.swipeRight()
+        XCTAssertTrue(app.buttons["Show notes"].waitForExistence(timeout: 5))
+        XCTAssertFalse(notes.exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.25)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.25)))
+        XCTAssertTrue(notes.waitForExistence(timeout: 5))
+        app.buttons["Show cover"].tap()
+        XCTAssertTrue(app.buttons["Show notes"].waitForExistence(timeout: 5))
     }
 
     func testAddingAndUnfollowingShows() throws {

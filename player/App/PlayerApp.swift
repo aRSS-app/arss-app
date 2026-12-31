@@ -108,12 +108,26 @@ final class AppModel {
         if let media = UserDefaults.standard.string(forKey: "media").flatMap(URL.init) { episode.url = media }
         #endif
         defaults.set(try? JSONEncoder().encode(episode), forKey: "episode")
+        if let notes = library.show(episode.show.feed)?.notes[episode.guid] {
+            defaults.set(notes, forKey: "notes")
+        } else if episode.id != player.episode?.id {
+            defaults.removeObject(forKey: "notes")
+        }
         queue.take(episode)
         player.start(episode)
         fillQueue()
         updateDownloads()
         // The app only runs in the background while something plays, so this is the time to look for new episodes.
         Task { await library.openAutomatic() }
+    }
+
+    /// An episode's description. The playing one's is kept, so it's there even if its show is unfollowed.
+    func notes(for episode: Episode) async -> ShowNotes {
+        let show = library.show(episode.show.feed)
+        await show?.load()
+        let text = show?.notes[episode.guid] ?? (episode.id == player.episode?.id ? defaults.string(forKey: "notes") : nil) ?? ""
+        // Some run to thousands of words.
+        return await Task.detached { ShowNotes(text, duration: episode.duration) }.value
     }
 
     /// Brings the automatic part of the queue up to date with the shows' rules.

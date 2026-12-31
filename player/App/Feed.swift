@@ -6,6 +6,8 @@ struct Feed: Equatable, Sendable {
     var artwork: URL?
     /// Newest first.
     var episodes: [Episode]
+    /// Each episode's description as published, by GUID. Kept apart because they're long and episodes get saved in several places.
+    var notes: [String: String]
 
     struct NotAPodcast: LocalizedError {
         var errorDescription: String? { "That address isn't a podcast feed." }
@@ -22,10 +24,16 @@ struct Feed: Equatable, Sendable {
         self.title = title
         artwork = reader.artwork ?? reader.plainImage
         let artwork = artwork
+        var notes: [String: String] = [:]
         episodes = reader.items
-            .compactMap { $0.episode(of: show, showArtwork: artwork) }
+            .compactMap { item in
+                guard let episode = item.episode(of: show, showArtwork: artwork) else { return nil }
+                if notes[episode.guid] == nil, !item.notes.isEmpty { notes[episode.guid] = item.notes }
+                return episode
+            }
             .filter { seen.insert($0.guid).inserted }
             .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
+        self.notes = notes
     }
 
     /// Seconds, or MM:SS, or HH:MM:SS.
@@ -51,6 +59,7 @@ private struct FeedItem {
     var guid = ""
     var published = ""
     var duration = ""
+    var notes = ""
     var artwork: URL?
     var media: URL?
 
@@ -103,6 +112,9 @@ private final class FeedReader: NSObject, XMLParserDelegate {
         case ("item", "title"): items[items.count - 1].title = value
         case ("item", "guid"): items[items.count - 1].guid = value
         case ("item", "pubDate"): items[items.count - 1].published = value
+        // Feeds can have several versions, and the shorter ones are sometimes only a teaser.
+        case ("item", "description"), ("item", "content:encoded"), ("item", "itunes:summary"):
+            if value.utf8.count > items[items.count - 1].notes.utf8.count { items[items.count - 1].notes = value }
         case ("item", "itunes:duration"): items[items.count - 1].duration = value
         default: break
         }

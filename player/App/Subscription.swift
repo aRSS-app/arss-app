@@ -9,6 +9,8 @@ final class Subscription {
     private(set) var title: String
     private(set) var artwork: URL?
     private(set) var episodes: [Episode] = []
+    /// Each episode's description as published, by GUID.
+    @ObservationIgnored private(set) var notes: [String: String] = [:]
     private(set) var isRefreshing = false
     private(set) var problem: String?
 
@@ -27,8 +29,13 @@ final class Subscription {
 
     /// Shows the saved copy, then checks for new episodes unless that was done in the last few minutes.
     func open() async {
-        if episodes.isEmpty, let data = try? Data(contentsOf: saved), let feed = try? await parse(data) { show(feed) }
+        await load()
         if Date.now.timeIntervalSince(refreshed) > 600 { await refresh() }
+    }
+
+    /// Reads the saved copy, if nothing has been loaded yet.
+    func load() async {
+        if episodes.isEmpty, let data = try? Data(contentsOf: saved), let feed = try? await parse(data) { show(feed) }
     }
 
     func refresh() async {
@@ -62,6 +69,7 @@ final class Subscription {
         title = feed.title
         artwork = feed.artwork
         episodes = feed.episodes
+        notes = feed.notes
         onLoad?()
     }
 

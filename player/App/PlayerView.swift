@@ -27,6 +27,9 @@ struct PlayerView: View {
     @State private var sheet: Sheet?
     /// Where the slider is while it's being dragged, so one drag logs one seek.
     @State private var dragging: Double?
+    /// How far the cover has been turned, in degrees. Its other side has the show notes.
+    @State private var turn = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Sheet: Identifiable {
         case shows, queue, log
@@ -40,16 +43,13 @@ struct PlayerView: View {
         GeometryReader { screen in
             VStack(spacing: 0) {
                 // Half the screen, giving way if large text needs the room. The gap below only gets what's left.
-                ArtworkImage(url: episode.artwork, size: .full, store: model.library.artwork) {
-                    Heading(episode.show.title).padding(28)
-                }
-                .frame(maxHeight: (screen.size.height + screen.safeAreaInsets.bottom) / 2)
-                .overlay(alignment: .top) {
-                    // Keeps the clock and battery readable over a busy cover.
-                    LinearGradient(colors: [Color(colour).opacity(0.85), Color(colour).opacity(0)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 80)
-                }
-                .overlay(alignment: .bottomTrailing) { nextUp.padding(16) }
+                TwoSided(turn: turn, fades: reduceMotion) { cover(isShowing: $0) } back: { notes(isShowing: $0) }
+                    .frame(maxHeight: (screen.size.height + screen.safeAreaInsets.bottom) / 2)
+                    .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
+                        // Only clear sideways swipes, so it doesn't turn over while the notes are being scrolled.
+                        let across = drag.translation.width
+                        if abs(across) > 50, abs(across) > abs(drag.translation.height) * 2 { flip(across > 0 ? 180 : -180) }
+                    })
                 titles.layoutPriority(1)
                 Spacer(minLength: 0).layoutPriority(-1)
                 details.layoutPriority(1)
@@ -57,6 +57,8 @@ struct PlayerView: View {
         }
         .ignoresSafeArea(edges: .top)
         .showColours(colour)
+        // The next episode starts with its cover.
+        .onChange(of: episode.id) { turn = 0 }
         .task(id: episode.show.feed) {
             if let show = model.library.show(episode.show.feed), !model.library.colours.isKnown(show.url) { await model.library.open(show) }
         }
@@ -70,7 +72,64 @@ struct PlayerView: View {
         }
     }
 
-    /// What the queue plays next, over the corner of the cover. Always dark, to be readable on any artwork.
+    private func flip(_ degrees: Double) {
+        withAnimation(.spring(duration: 0.6, bounce: 0.15)) { turn += degrees }
+    }
+
+    private func cover(isShowing: Bool) -> some View {
+        ArtworkImage(url: episode.artwork, size: .full, store: model.library.artwork) {
+            Heading(episode.show.title).padding(28)
+        }
+        .overlay(alignment: .top) {
+            // Keeps the clock and battery readable over a busy cover.
+            LinearGradient(colors: [Color(colour).opacity(0.85), Color(colour).opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 80)
+        }
+        .overlay(alignment: .bottom) {
+            // Always dark, to be readable on any artwork.
+            HStack(spacing: 8) {
+                Button("Show notes", systemImage: "text.alignleft") { flip(-180) }
+                    .labelStyle(.iconOnly)
+                    .font(.headline.weight(.bold))
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(Color(ShowColour.lightInk))
+                    .background(Color(ShowColour.darkInk).opacity(0.7), in: .circle)
+                    .contentShape(.circle)
+                    .buttonStyle(.plain)
+                Spacer(minLength: 0)
+                nextUp
+            }
+            .padding(16)
+            .modifier(Present(isShowing))
+        }
+    }
+
+    private func notes(isShowing: Bool) -> some View {
+        NotesView(model: model, episode: episode, colour: colour, isPage: false, isShowing: isShowing) { player.seek(to: $0) }
+            .background(Color(colour))
+            .overlay(alignment: .bottom) {
+                // Clears the text from behind the button, and hints that there's more.
+                LinearGradient(stops: [.init(color: Color(colour).opacity(0), location: 0), .init(color: Color(colour), location: 0.35)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 76)
+                    .allowsHitTesting(false)
+            }
+            .overlay(alignment: .bottom) { Rectangle().frame(height: 3) }
+            // Where the button on the front ends up when it's turned over.
+            .overlay(alignment: .bottomTrailing) {
+                Button("Show cover", systemImage: "photo") { flip(180) }
+                    .labelStyle(.iconOnly)
+                    .font(.headline.weight(.bold))
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(Color(colour))
+                    .background(Color(colour.ink), in: .circle)
+                    .contentShape(.circle)
+                    .buttonStyle(.plain)
+                    .padding(16)
+                    .modifier(Present(isShowing))
+            }
+    }
+
+    /// What the queue plays next, over the corner of the cover.
     @ViewBuilder private var nextUp: some View {
         if let next = model.queue.episodes.first {
             Button { sheet = .queue } label: {
@@ -207,6 +266,18 @@ struct PlayerView: View {
     private var log: some View {
         Button { sheet = .log } label: { Pill("Log", icon: "list.bullet", colour: colour) }
             .accessibilityLabel("Listening log")
+    }
+}
+
+/// Takes controls away completely while they're on the side that's turned away.
+private struct Present: ViewModifier {
+    let isPresent: Bool
+
+    init(_ isPresent: Bool) { self.isPresent = isPresent }
+
+    func body(content: Content) -> some View {
+        // They change over when the card is edge on, so there's nothing to animate.
+        if isPresent { content.transition(.identity) }
     }
 }
 

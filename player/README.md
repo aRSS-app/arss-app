@@ -10,6 +10,8 @@ A show can also queue its own episodes. Open the show, then Settings in its menu
 
 To unfollow, swipe a show left or use the menu on its page. Your listening log and place in each episode are kept. Each show's colour is the strongest one in its cover art, adjusted if needed so text on it stays readable. Covers are shrunk and kept on the phone, so they also show offline once seen. Feeds are always fetched over https, because iOS refuses plain http.
 
+Swipe the cover sideways, or tap the button in its corner, to turn it over for the show notes. In an episode list, hold an episode and choose Show notes. Links open in the browser, and a time at the start of a line or in brackets jumps to that point. Only text, lists and web links are shown: images and anything else in a feed's HTML are left out, so reading notes doesn't contact anyone.
+
 To keep an episode on the phone, hold it and choose Download. That works on any connection, and it stays until you've played or removed it. To do it by itself, turn on "Download queued episodes" in a show's settings: its next 10 queued episodes download on Wi-Fi, and each is deleted once it's been played, expires or leaves the queue (one you've left part-way stays). An arrow beside the date means it's downloaded, and a ring means it's on its way. Downloads carry on while the app is closed, unless you swipe it away in the app switcher, and then they start again next time you open it. The player uses the downloaded copy when there is one. Downloads aren't included in the phone's backup.
 
 ## Run it on your iPhone
@@ -30,6 +32,6 @@ In the Files app: On My iPhone, aRSS player, Listening log. There's one `.jsonl`
 xcodebuild test -project aRSSPlayer.xcodeproj -scheme aRSSPlayer -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-They play silent files and read feeds they make themselves, so they need no network. The UI tests tap through choosing episodes and managing shows.
+They play silent files and read feeds they make themselves, so they need no network. The UI tests tap through the main screens.
 
 Debug builds also take launch arguments: `-fixtures <folder URL>` (feeds are read from files there named after the end of their address, with separate shows, places and log), `-media <file URL>` (played instead of any episode's audio) and `-progress <seconds>` (how often a playing episode is logged). Use `-media` when testing, because streaming a real episode counts towards the show's download figures.

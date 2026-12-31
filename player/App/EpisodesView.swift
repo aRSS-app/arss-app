@@ -8,6 +8,7 @@ struct EpisodesView: View {
     let chosen: () -> Void
     let unfollow: () -> Void
     @State private var showingSettings = false
+    @State private var reading: Episode?
 
     private var colour: ShowColour { model.library.colours[subscription.url] }
 
@@ -42,6 +43,7 @@ struct EpisodesView: View {
                     .opacity(isDone(episode) ? 0.5 : 1)
                     .overlay(alignment: .bottom) { Rectangle().frame(height: 2) }
                     .contextMenu {
+                        Button("Show notes", systemImage: "text.alignleft") { reading = episode }
                         if episode.id != model.player.episode?.id {
                             Button("Play next", systemImage: "text.insert") { model.queue.playNext(episode) }
                             if model.queue.contains(episode) {
@@ -61,6 +63,16 @@ struct EpisodesView: View {
         .refreshable { await subscription.refresh() }
         .task { await model.library.open(subscription) }
         .sheet(isPresented: $showingSettings) { ShowSettingsView(model: model, show: subscription) }
+        .sheet(item: $reading) { episode in
+            NotesView(model: model, episode: episode, colour: colour, isPage: true) { time in
+                reading = nil
+                model.choose(episode)
+                model.player.seek(to: time)
+                chosen()
+            }
+            .background(Color(colour).ignoresSafeArea())
+            .presentationDragIndicator(.visible)
+        }
         .onChange(of: subscription.title) { model.library.save() }
         .toolbar {
             Menu("Show options", systemImage: "ellipsis") {
