@@ -10,11 +10,11 @@ struct Chapter: Codable, Equatable, Sendable {
     var image: URL?
     var link: URL?
 
-    /// Puts chapters in order and drops what can't be used. They come from feeds and files, so they're untrusted.
+    /// Puts chapters in order and drops what can't be used. One alone is no use, and would hide a better list elsewhere. They come from feeds and files, so they're untrusted.
     static func tidy(_ chapters: [Chapter]) -> [Chapter] {
         // The log works in whole seconds, so two in the same one can't be told apart.
         var starts: Set<Double> = []
-        return chapters
+        let tidied = chapters
             .filter { $0.start.isFinite && $0.start >= 0 && starts.insert($0.start.rounded(.down)).inserted }
             .sorted { $0.start < $1.start }
             .prefix(1000).enumerated().map { index, chapter in
@@ -23,6 +23,7 @@ struct Chapter: Codable, Equatable, Sendable {
                 if chapter.title.isEmpty { chapter.title = "Chapter \(index + 1)" }
                 return chapter
             }
+        return tidied.count > 1 ? tidied : []
     }
 
     /// Reads a Podcasting 2.0 chapters file. Nil if it isn't one.

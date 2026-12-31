@@ -67,7 +67,7 @@ The aim is to play anything the listener has or can subscribe to, in one queue a
 
 ## Chapters
 
-- **Where they come from,** in this order: the feed's chapters file (`podcast:chapters`), chapters written into the feed (`psc:chapters`), marks inside the audio file, then a list of three or more times in the show notes. The feed comes first because the show can correct it after publishing. The notes come last because they're a guess
+- **Where they come from,** in this order: the feed's chapters file (`podcast:chapters`), chapters written into the feed (`psc:chapters`), marks inside the audio file, then a list of three or more times in the show notes. The feed comes first because the show can correct it after publishing. The notes come last because they're a guess. A source with only one chapter is passed over
 - **Using them:** a list to jump from, marks under the position slider, the chapter's title and picture on the player, and next and previous on the player, in the car and on headphones. Links open in the browser
 - **In the car:** the chapter's title is also sent as the album, because few car displays show chapters
 - **Safety:** they're untrusted, so only web links and secure pictures are used, and long lists and titles are cut short

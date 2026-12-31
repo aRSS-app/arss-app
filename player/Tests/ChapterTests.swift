@@ -19,6 +19,8 @@ struct ChapterTests {
             Chapter(start: 60.5, title: "Middle", image: URL(string: "https://example.com/a.jpg"), link: URL(string: "https://example.com/more")),
             Chapter(start: 120, title: "Chapter 3"),
         ])
+        // Some shows publish a file with only one, covering the whole episode.
+        #expect(Chapter.read(Data(#"{"chapters":[{"startTime":0,"title":"All of it"}]}"#.utf8)) == [])
         #expect(Chapter.read(Data("<html>".utf8)) == nil)
         #expect(Chapter.read(Data("[]".utf8)) == nil)
     }
@@ -60,12 +62,12 @@ struct ChapterTests {
 
     @MainActor @Test func keepsACopyForOffline() async {
         let temporary = TemporaryFolder(), url = URL(string: "https://example.com/a.json")!
-        let online = ChapterFiles(folder: temporary.url) { _ in Data(#"{"chapters":[{"startTime":0,"title":"One"}]}"#.utf8) }
+        let online = ChapterFiles(folder: temporary.url) { _ in Data(#"{"chapters":[{"startTime":0,"title":"One"},{"startTime":60,"title":"Two"}]}"#.utf8) }
         #expect(online.saved(url) == nil)
         await online.keep(url)
         let offline = ChapterFiles(folder: temporary.url) { _ in throw URLError(.notConnectedToInternet) }
         #expect(await offline.latest(url) == nil)
-        #expect(offline.saved(url)?.map(\.title) == ["One"])
+        #expect(offline.saved(url)?.map(\.title) == ["One", "Two"])
     }
 }
 
