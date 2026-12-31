@@ -11,6 +11,7 @@ final class Subscription {
     private(set) var episodes: [Episode] = []
     /// Each episode's description as published, by GUID.
     @ObservationIgnored private(set) var notes: [String: String] = [:]
+    @ObservationIgnored private(set) var chapters: [String: FeedChapters] = [:]
     private(set) var isRefreshing = false
     private(set) var problem: String?
 
@@ -70,6 +71,7 @@ final class Subscription {
         artwork = feed.artwork
         episodes = feed.episodes
         notes = feed.notes
+        chapters = feed.chapters
         onLoad?()
     }
 

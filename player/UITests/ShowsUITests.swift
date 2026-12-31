@@ -352,4 +352,52 @@ final class ShowsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Heard 50% in 5 min"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Paused at 5:00'")).firstMatch.exists)
     }
+
+    func testMovingBetweenChapters() throws {
+        let app = try launch { folder in
+            let chapters = #"{"version":"1.2.0","chapters":[{"startTime":0,"title":"Opening"},{"startTime":200,"title":"Middle","url":"https://example.com"},{"startTime":400,"title":"Close"}]}"#
+            try Data(chapters.utf8).write(to: folder.appending(path: "chapters.json"))
+            let item = """
+            <item><title>With chapters</title><guid>chapters</guid><enclosure url="https://example.com/c.mp3" type="audio/mpeg"/>
+            <podcast:chapters url="https://example.com/chapters.json" type="application/json+chapters"/></item>
+            """
+            let feed = folder.appending(path: "housefinesse")
+            try String(contentsOf: feed, encoding: .utf8)
+                .replacingOccurrences(of: "<rss ", with: #"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0" "#)
+                .replacingOccurrences(of: "</channel>", with: item + "</channel>")
+                .write(to: feed, atomically: true, encoding: .utf8)
+        }
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 10))
+        row("House Finesse", app).tap()
+        XCTAssertTrue(row("With chapters", app).waitForExistence(timeout: 10))
+        row("With chapters", app).tap()
+        XCTAssertTrue(app.buttons["Chapter 1 of 3: Opening"].waitForExistence(timeout: 5))
+        app.buttons["Next chapter"].tap()
+        XCTAssertTrue(app.buttons["Chapter 2 of 3: Middle"].waitForExistence(timeout: 5))
+        app.buttons["Chapter 2 of 3: Middle"].tap()
+        XCTAssertTrue(app.links["Open the link for Middle"].waitForExistence(timeout: 5) || app.buttons["Open the link for Middle"].exists)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Close'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Chapter 3 of 3: Close"].waitForExistence(timeout: 5))
+        app.buttons["Pause"].tap()
+
+        // They're still there after reopening, and the log knows which was skipped.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Chapter 3 of 3: Close"].waitForExistence(timeout: 10))
+        app.buttons["Listening log"].tap()
+        let episode = row("With chapters", app)
+        XCTAssertTrue(app.staticTexts["Listening"].waitForExistence(timeout: 5))
+        for _ in 0..<6 where !(episode.exists && episode.isHittable) { app.swipeUp() }
+        episode.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Middle' AND label CONTAINS 'Skipped'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+
+        // An episode without any has no chapter controls.
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Done"].tap()
+        app.buttons["Shows"].tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 5))
+        row("Second episode", app).tap()
+        XCTAssertTrue(app.staticTexts["Second episode"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Next chapter"].exists)
+    }
 }

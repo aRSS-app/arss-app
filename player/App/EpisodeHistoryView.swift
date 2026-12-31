@@ -19,7 +19,7 @@ struct EpisodeHistoryView: View {
                 if let history {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(history.heardText).font(.title3.weight(.black))
-                        PartsStrip(parts: history.parts, duration: history.duration).frame(height: 64)
+                        PartsStrip(parts: history.parts, duration: history.duration, marks: history.chapters.map(\.start)).frame(height: 64)
                         HStack {
                             Text("0:00")
                             Spacer()
@@ -33,6 +33,7 @@ struct EpisodeHistoryView: View {
                         }
                         .font(.subheadline)
                     }
+                    if !history.chapters.isEmpty { chapters(history.chapters) }
                     ForEach(history.sittings) { sitting($0, duration: history.duration) }
                 }
             }
@@ -47,10 +48,27 @@ struct EpisodeHistoryView: View {
         .task(id: model.logged) {
             // All of it, as an episode is often finished weeks after it was started.
             let events = await model.log.events(), id = episode.id
-            history = await Task.detached { EpisodeHistory(events.filter { $0.id == id }) }.value
+            let chapters = await model.knownChapters(feed: episode.feed, guid: episode.guid)
+            history = await Task.detached { EpisodeHistory(events.filter { $0.id == id }, chapters: chapters) }.value
         }
         .sheet(isPresented: $sharing) {
             if let history { SharePictureView(model: model, subject: .episode(episode, history)) }
+        }
+    }
+
+    private func chapters(_ chapters: [ChapterHeard]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Chapters").font(.title3.weight(.black)).accessibilityAddTraits(.isHeader)
+            ForEach(chapters, id: \.start) { chapter in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(clock(Double(chapter.start))).monospacedDigit().opacity(0.8)
+                    Text(chapter.title).fontWeight([.skipped, .ahead].contains(chapter.state) ? .regular : .bold)
+                    Spacer(minLength: 0)
+                    Text(chapter.outcome).fontWeight(.bold)
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 
@@ -84,6 +102,17 @@ struct EpisodeHistoryView: View {
     }
 }
 
+private extension ChapterHeard {
+    var outcome: String {
+        switch state {
+        case .full: isReplayed ? "Replayed" : "Heard"
+        case .part: heard.formatted(.percent.precision(.fractionLength(0)))
+        case .skipped: "Skipped"
+        case .ahead: "Not reached"
+        }
+    }
+}
+
 extension EpisodeHistory {
     /// Rounded down, so it only says all of it when it was.
     var heardText: String { "Heard \(Int(heard * 100))% in \(listened(seconds))" }
@@ -95,6 +124,8 @@ struct PartsStrip: View {
 
     let parts: [EpisodeHistory.Part]
     let duration: Int
+    /// Where chapters start.
+    var marks: [Int] = []
 
     var body: some View {
         GeometryReader { space in
@@ -107,8 +138,13 @@ struct PartsStrip: View {
                         .frame(width: max(1, Double(part.to - part.from) * scale))
                         .offset(x: Double(part.from) * scale)
                 }
+                // Gaps, so whatever is behind shows through.
+                ForEach(marks.filter { $0 > 0 }, id: \.self) { mark in
+                    Rectangle().frame(width: 2).offset(x: Double(mark) * scale - 1).blendMode(.destinationOut)
+                }
             }
         }
+        .compositingGroup()
         .clipShape(.rect(cornerRadius: 4))
         .accessibilityHidden(true)
     }

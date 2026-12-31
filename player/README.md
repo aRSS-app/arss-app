@@ -14,6 +14,8 @@ On the player, double tap the right of the cover for the next episode in the que
 
 Swipe the cover sideways, or tap the button at the bottom, to turn it over for the show notes. In an episode list, hold an episode and choose Show notes. Links open in the browser, and a time at the start of a line or in brackets jumps to that point. Only text, lists and web links are shown: images and anything else in a feed's HTML are left out, so reading notes doesn't contact anyone.
 
+Episodes with chapters show the current one above the slider, with the previous and next either side. Tap its name for the whole list. Marks under the slider show where each starts, and a chapter with its own picture shows it in place of the cover. In the car and on headphones, next and previous move between chapters, or skip by time when there are none. Chapters come from the show's feed if it has them, then from marks inside the audio file, then from a list of at least three times in the show notes. Ones from a separate file are kept with downloads, so they work offline.
+
 To keep an episode on the phone, hold it and choose Download. That works on any connection, and it stays until you've played or removed it. To do it by itself, turn on "Download queued episodes" in a show's settings: its next 10 queued episodes download on Wi-Fi, and each is deleted once it's been played, expires or leaves the queue (one you've left part-way stays). An arrow beside the date means it's downloaded, and a ring means it's on its way. Downloads carry on while the app is closed, unless you swipe it away in the app switcher, and then they start again next time you open it. The player uses the downloaded copy when there is one. Downloads aren't included in the phone's backup.
 
 ## Run it on your iPhone
@@ -28,7 +30,7 @@ With a free Apple account the app stops opening after 7 days; press Run again to
 
 In the Files app: On My iPhone, aRSS player, Listening log. There's one `.jsonl` file per day. These files are the full record and are never changed.
 
-The Log button in the app shows your listening for a week, month or year: the total, a bar for each day or month, and how it splits between shows, times of day, outputs and speeds. Time is real time, so an hour played at 2× counts as half an hour. Everything is worked out from the files each time, so older listening is included. Tap an episode to see which parts you heard, replayed or skipped, and what happened each time you played it.
+The Log button in the app shows your listening for a week, month or year: the total, a bar for each day or month, and how it splits between shows, times of day, outputs and speeds. Time is real time, so an hour played at 2× counts as half an hour. Everything is worked out from the files each time, so older listening is included. Tap an episode to see which parts you heard, replayed or skipped, and what happened each time you played it. With chapters, it also shows which you heard, replayed, skipped or haven't reached, and the overview counts how many you heard in full.
 
 The share button there has two choices, and both show you what will be shared first. Nothing is sent by itself.
 

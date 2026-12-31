@@ -6,6 +6,8 @@ struct ListeningEvent: Codable, Equatable, Sendable {
         case play, pause, seek, skip, speed, output, finished
         /// Written every couple of minutes while playing, so a crash loses little.
         case progress
+        /// Playing on into the next chapter.
+        case chapter
     }
 
     enum PauseReason: String, Codable, Sendable {
@@ -24,6 +26,13 @@ struct ListeningEvent: Codable, Equatable, Sendable {
         var url: URL
     }
 
+    /// The chapter an event happened in. In full, so the log makes sense without the feed. Times are in seconds.
+    struct ChapterID: Codable, Hashable, Sendable {
+        var title: String
+        var start: Int
+        var end: Int
+    }
+
     struct Output: Codable, Equatable, Sendable {
         var name: String
         var type: String
@@ -40,4 +49,6 @@ struct ListeningEvent: Codable, Equatable, Sendable {
     var duration: Int
     var speed: Double
     var output: Output
+    /// Nil if the episode has no chapters, or before the first.
+    var chapter: ChapterID?
 }

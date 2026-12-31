@@ -211,4 +211,48 @@ struct PlayerTests {
         #expect(events.map(\.event) == [.play, .seek, .finished])
         #expect(finished == 1)
     }
+
+    @Test func movesBetweenChaptersAndLogsThem() async throws {
+        let episode = try episode(seconds: 300)
+        let player = Player(episode: episode, defaults: defaults)
+        let stream = player.events()
+        player.play()
+        // Chapters turn up after it's started. The last is past the end.
+        player.use([0, 100, 200, 900].map { Chapter(start: $0, title: "From \(Int($0))") }, for: episode)
+        player.nextChapter()
+        player.nextChapter()
+        player.skip(by: 10)
+        player.previousChapter()
+        player.previousChapter()
+        player.seek(to: 250)
+        // There's no next one, so it skips.
+        player.nextChapter()
+        player.pause()
+
+        let events = await next(9, from: stream)
+        #expect(events.map(\.position) == [0, 100, 200, 210, 200, 100, 250, 280, 280])
+        #expect(events.map { $0.chapter?.start } == [nil, 100, 200, 200, 200, 100, 200, 200, 200])
+        #expect(events.last?.chapter == .init(title: "From 200", start: 200, end: 300))
+        #expect(player.chapters.count == 3)
+    }
+
+    @Test func playingIntoAChapterIsLogged() async throws {
+        let episode = try episode(seconds: 60)
+        let player = Player(episode: episode, defaults: defaults)
+        player.use([Chapter(start: 0, title: "One"), Chapter(start: 2, title: "Two")], for: episode)
+        let stream = player.events()
+        player.play()
+        let events = await next(2, from: stream)
+        player.pause()
+        #expect(events.map(\.event) == [.play, .chapter])
+        #expect(events.map { $0.chapter?.title } == ["One", "Two"])
+        #expect(events.last?.position == 2)
+    }
+
+    @Test func chaptersForAnotherEpisodeAreIgnored() throws {
+        let player = Player(episode: try episode(seconds: 60), defaults: defaults)
+        player.use([Chapter(start: 0, title: "One")], for: try episode(seconds: 60))
+        #expect(player.chapters.isEmpty)
+        #expect(player.chapter(at: 10) == nil)
+    }
 }

@@ -1,6 +1,6 @@
 # aRSS player: a native companion app
 
-Status: slices one to six are built, in [player/](../player). Written 27 December 2026.
+Status: slices one to seven are built, in [player/](../player). Written 27 December 2026.
 
 The same aim as aRSS, reclaiming content from the algorithm, applied to audio and video, with creators seeing engagement and getting rewarded.
 
@@ -15,7 +15,7 @@ The same aim as aRSS, reclaiming content from the algorithm, applied to audio an
 
 - OPML import of subscriptions, feed parsing, downloads
 - Queue with per-show priority, play order and keep limit; older episodes are marked expired, not played
-- Chapters (next and previous jump chapters) and transcripts where the feed provides them
+- Chapters (next and previous jump chapters) and, later, transcripts where the feed provides them
 - Minimalist design: big type, bold colour, a colour per show taken from its artwork. The cover fills the top half of the player, and lists have round covers
 
 ## Show notes
@@ -25,7 +25,7 @@ An episode's description from its feed, on a card in the show's colour.
 - **On the player:** swipe the cover sideways to turn it over to the notes, and back again. The title and controls stay where they are. A small button does the same, so it can be found without knowing the swipe
 - **In lists:** hold an episode and choose Show notes, to read about it before playing or queueing it
 - **What's on it:** the date and length, then the notes with their paragraphs, lists and links. Links open in the browser
-- **Times:** one like 12:34 becomes a button that jumps there. Many shows list their chapters this way, so this gives some of the use of chapters early, and could fill in for shows without proper ones
+- **Times:** one like 12:34 becomes a button that jumps there. Many shows list their chapters this way, so they fill in for shows without proper ones
 - **Which text:** feeds can have several versions (`content:encoded`, `description` and `itunes:summary`), and the short one is sometimes only a teaser. Use the fullest
 - **Links:** in the heaviest weight with a thick underline, and an address written out in full is shortened to the part worth reading
 - **Safety:** notes are untrusted HTML. Show text, lists and web links only, with no scripts, and leave out images at first, because loading them can tell the sender who's reading
@@ -65,16 +65,24 @@ The aim is to play anything the listener has or can subscribe to, in one queue a
 
 **Order:** all after chapters. Video in feeds first, then files and folders (which covers Bandcamp), then SoundCloud feeds from a profile address. The SoundCloud API only if feeds prove too thin.
 
-## Chapters and transcripts (later)
+## Chapters
 
-Ideas to work through before their slices start, not decisions yet.
+- **Where they come from,** in this order: the feed's chapters file (`podcast:chapters`), chapters written into the feed (`psc:chapters`), marks inside the audio file, then a list of three or more times in the show notes. The feed comes first because the show can correct it after publishing. The notes come last because they're a guess
+- **Using them:** a list to jump from, marks under the position slider, the chapter's title and picture on the player, and next and previous on the player, in the car and on headphones. Links open in the browser
+- **In the car:** the chapter's title is also sent as the album, because few car displays show chapters
+- **Safety:** they're untrusted, so only web links and secure pictures are used, and long lists and titles are cut short
+- **Offline:** chapter files are kept once seen, and fetched for downloaded episodes
+- **Not yet:** pictures stored inside audio files, and chapters marked as hidden from the list
+- **What shows publish now** (feeds checked 31 December 2026): few put chapters in the feed, but many list them in the notes. That gives chapters for 952 of Syntax's 1,066 episodes, 10 of Managing Engineers' 12 (one also has a chapters file) and three of House Finesse's 328, where they're tracklists. Daily Tech News Show and In Our Time have none
 
-- **Where chapters come from:** the feed (`podcast:chapters`, a JSON file, or `psc:chapters` inline) or the audio file's own chapter marks. Decide which wins when an episode has more than one
-- **Using chapters:** a list to jump from, marks on the position slider, the chapter's title and image on the player, and next and previous in the car and on headphones (both skip by time for now)
+## Transcripts (later)
+
+Ideas to work through before the slice starts, not decisions yet.
+
 - **Where transcripts come from:** `podcast:transcript`, which can be WebVTT, SRT, JSON, HTML or plain text. Only the timed ones can follow the audio
 - **Using transcripts:** follow along while listening, tap a line to jump there, search within an episode and across everything played, and share a quote with its time
-- **With the log:** events hold the position, so what was playing can be worked out afterwards: which chapters were played, skipped or replayed, and the words around a pause or a jump back
-- **What shows publish now** (feeds checked 31 December 2026; chapter marks inside audio files not checked): House Finesse has neither. Managing Engineers has a transcript for all 12 episodes, but as HTML, and chapters for one. Both need shows that publish them to build against
+- **With the log:** events hold the position, so the words around a pause or a jump back can be worked out afterwards
+- **What shows publish now:** Managing Engineers has a transcript for all 12 episodes, but as HTML. House Finesse has none
 - **Episodes without them:** making a transcript on the phone is worth a look, but only after the published ones work
 
 ## Listening log
@@ -93,9 +101,12 @@ Every event identifies the show by its feed URL, and the episode by its GUID and
 | `pause` | Playback stops. `reason` is `tapped`, `interrupted`, `output_disconnected`, `failed` or `switched` (another episode was chosen) |
 | `seek`, `skip` | The listener jumps. `from` is where they were and `position` is where they landed |
 | `speed`, `output` | The speed or audio output changes |
+| `chapter` | Playing carries on into the next chapter |
 | `progress` | Every two minutes while playing, so a crash loses little |
 
 iOS doesn't say what caused an interruption, so a phone call, Siri and an alarm all log as `interrupted`. Timestamps are UTC, but files are split at the listener's own midnight.
+
+In an episode with chapters, every event also has the one it happened in, as `"chapter":{"title":"Opening","start":0,"end":240}`. It's written in full so the log still makes sense if the show changes its chapters or is unfollowed.
 
 ### gPodder export
 
@@ -118,8 +129,8 @@ Each unbroken stretch of listening becomes one `play` action; a pause, seek or s
 
 Built, in the player, worked out on the phone from the raw events, so a new view also covers old listening:
 
-- **A week, month or year:** time listened, by day or month, show, time of day, output and speed, with how far each episode got
-- **One episode:** which parts were heard, replayed or never reached, and each sitting with its pauses, jumps and changes
+- **A week, month or year:** time listened, by day or month, show, time of day, output and speed, how many chapters were heard in full or in part, and how far each episode got
+- **One episode:** which parts and chapters were heard, replayed, skipped or not reached, and each sitting with its pauses, jumps and changes
 - **A picture:** a card for a period or an episode
 - **The data:** a period or everything, as JSON Lines or gPodder actions
 
@@ -133,7 +144,6 @@ Time listened is real time: the distance covered divided by the speed, and never
 
 **Still to come**
 
-- Chapters behind an episode's timeline, and which ones get played, skipped or replayed
 - Habits over time: where episodes tend to be dropped
 - Sending it to aRSS, so the charts can be seen on a bigger screen and MCP can answer questions about it
 - Creator totals, separate and opt-in (see below)
@@ -160,7 +170,7 @@ Time listened is real time: the distance covered divided by the speed, and never
 4. Downloads (built: by hand on any connection, or a show's queued episodes on Wi-Fi, cleared up once played or expired)
 5. Show notes (built: on the back of the cover, or from an episode list, with links and times to tap)
 6. Seeing and sharing the listening log (built: a week, month or year, one episode's timeline, pictures to share, and exports as JSON Lines or gPodder; sending it to aRSS comes later)
-7. Chapters, including in the log
+7. Chapters (built: from the feed, the audio file or the show notes, on the player, in the car and in the log)
 8. Video in feeds
 9. Files and iCloud folders, then SoundCloud feeds
 10. Transcripts

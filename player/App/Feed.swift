@@ -8,6 +8,8 @@ struct Feed: Equatable, Sendable {
     var episodes: [Episode]
     /// Each episode's description as published, by GUID. Kept apart because they're long and episodes get saved in several places.
     var notes: [String: String]
+    /// Where each episode's chapters are, by GUID.
+    var chapters: [String: FeedChapters]
 
     struct NotAPodcast: LocalizedError {
         var errorDescription: String? { "That address isn't a podcast feed." }
@@ -24,16 +26,18 @@ struct Feed: Equatable, Sendable {
         self.title = title
         artwork = reader.artwork ?? reader.plainImage
         let artwork = artwork
-        var notes: [String: String] = [:]
+        var notes: [String: String] = [:], chapters: [String: FeedChapters] = [:]
         episodes = reader.items
             .compactMap { item in
                 guard let episode = item.episode(of: show, showArtwork: artwork) else { return nil }
                 if notes[episode.guid] == nil, !item.notes.isEmpty { notes[episode.guid] = item.notes }
+                if chapters[episode.guid] == nil, !item.chapters.isEmpty { chapters[episode.guid] = item.chapters }
                 return episode
             }
             .filter { seen.insert($0.guid).inserted }
             .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
         self.notes = notes
+        self.chapters = chapters.mapValues { FeedChapters(file: $0.file, list: Chapter.tidy($0.list)) }
     }
 
     /// Seconds, or MM:SS, or HH:MM:SS.
@@ -62,6 +66,7 @@ private struct FeedItem {
     var notes = ""
     var artwork: URL?
     var media: URL?
+    var chapters = FeedChapters()
 
     func episode(of show: Episode.Show, showArtwork: URL?) -> Episode? {
         guard let media else { return nil }
@@ -93,6 +98,13 @@ private final class FeedReader: NSObject, XMLParserDelegate {
             if type.hasPrefix("audio/") || type.isEmpty || type == "application/octet-stream" {
                 items[items.count - 1].media = web(attributes["url"])
             }
+        case ("item", "podcast:chapters"): items[items.count - 1].chapters.file = image(attributes["url"])
+        case ("psc:chapters", "psc:chapter") where path.dropLast().last == "item":
+            guard let start = attributes["start"] else { break }
+            items[items.count - 1].chapters.list.append(Chapter(
+                start: Feed.seconds(start), title: attributes["title"] ?? "",
+                image: image(attributes["image"]), link: attributes["href"].flatMap(Chapter.web)
+            ))
         default: break
         }
         path.append(name)
@@ -121,7 +133,7 @@ private final class FeedReader: NSObject, XMLParserDelegate {
         text = ""
     }
 
-    /// iOS refuses plain http for images.
+    /// iOS refuses plain http for anything but audio.
     private func image(_ text: String?) -> URL? { web(text).flatMap { Library.address($0.absoluteString) } }
 
     private func web(_ text: String?) -> URL? {

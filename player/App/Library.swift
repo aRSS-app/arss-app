@@ -28,6 +28,7 @@ final class Library {
     let colours: ShowColours
     let artwork: Artwork
     let rules: QueueRules
+    let chapterFiles: ChapterFiles
     /// Called when any show's episodes have loaded.
     @ObservationIgnored var onLoad: (() -> Void)?
     @ObservationIgnored var onUnfollow: ((URL) -> Void)?
@@ -46,6 +47,7 @@ final class Library {
         rules = QueueRules(defaults: defaults)
         colours = ShowColours(defaults: defaults, fetch: fetch)
         artwork = Artwork(folder: folder.appending(path: "Artwork"), fetch: fetch)
+        chapterFiles = ChapterFiles(folder: folder.appending(path: "Chapters"), fetch: fetch)
         // Only a first launch starts with House Finesse: once saved, an empty list stays empty.
         let saved = defaults.data(forKey: "shows").flatMap { try? JSONDecoder().decode([Saved].self, from: $0) }
             ?? [Saved(title: "House Finesse", url: URL(string: "https://pinecast.com/feed/housefinesse")!)]

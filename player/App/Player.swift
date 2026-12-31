@@ -17,6 +17,8 @@ final class Player {
     private(set) var speed = 1.0
     private(set) var output = Player.currentOutput()
     private(set) var problem: String?
+    /// In order, and only those that start before the end. Set once they've been found, a moment after an episode loads.
+    private(set) var chapters: [Chapter] = []
 
     /// Called when an episode plays to its end, after that's been announced.
     @ObservationIgnored var onFinish: (() -> Void)?
@@ -32,8 +34,12 @@ final class Player {
     @ObservationIgnored private var resumeAfterInterruption = false
     /// AVPlayer reports the old time until a seek lands, so quick repeat skips add up from here.
     @ObservationIgnored private var seekTarget: Double?
+    @ObservationIgnored private var foundChapters: [Chapter] = []
+    /// The chapter that was last logged, to notice when playing moves into another.
+    @ObservationIgnored private var loggedChapter: Int?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var artwork: MPMediaItemArtwork?
+    @ObservationIgnored private var shownArtwork: URL?
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
 
     init(episode: Episode? = nil, progressInterval: TimeInterval = 120, defaults: UserDefaults = .standard, images: Artwork? = nil, file: @escaping (Episode) -> URL? = { _ in nil }) {
@@ -86,14 +92,57 @@ final class Player {
         position = 0
         seekTarget = nil
         resumeAfterInterruption = false
+        foundChapters = []
+        chapters = []
+        loggedChapter = nil
         player.replaceCurrentItem(with: AVPlayerItem(url: file(new) ?? new.url))
         observeStatus()
         if case .started(let saved) = progress(of: new) { move(to: saved) }
 
         artwork = nil
+        shownArtwork = nil
         updateNowPlaying()
-        artworkTask?.cancel()
-        artworkTask = Task { await loadArtwork(new.artwork) }
+    }
+
+    // MARK: Chapters
+
+    /// Takes an episode's chapters, unless it has changed since they were asked for.
+    func use(_ new: [Chapter], for episode: Episode) {
+        guard episode.id == self.episode?.id, new != foundChapters else { return }
+        foundChapters = new
+        fitChapters()
+        updateNowPlaying()
+    }
+
+    /// Marks inside the audio itself. Reads what's already being played, rather than asking for it again.
+    func chaptersInFile() async -> [Chapter] {
+        guard let media = player.currentItem?.asset else { return [] }
+        return await Chapter.read(media)
+    }
+
+    private func fitChapters() { chapters = foundChapters.filter { duration <= 0 || $0.start < duration } }
+
+    /// The chapter at a place in the episode. Nil if there aren't any, or before the first.
+    func chapter(at seconds: Double) -> Int? {
+        // Places are logged to the second, so a chapter that starts partway through one counts from its start.
+        chapters.lastIndex { $0.start.rounded(.down) <= seconds }
+    }
+
+    /// Goes to the next chapter, or skips forward if there isn't one.
+    func nextChapter() {
+        guard let next = chapters.first(where: { $0.start > now + 0.5 }) else { return skip(by: Self.skipForward) }
+        jump(to: next.start, as: .skip)
+    }
+
+    /// Goes to the start of this chapter, or the one before if this has only just begun.
+    func previousChapter() {
+        guard !chapters.isEmpty else { return skip(by: -Self.skipBack) }
+        jump(to: chapters.last { $0.start < now - 3 }?.start ?? 0, as: .skip)
+    }
+
+    private func id(_ index: Int) -> ListeningEvent.ChapterID {
+        let end = index + 1 < chapters.count ? chapters[index + 1].start : max(duration, chapters[index].start)
+        return .init(title: chapters[index].title, start: Int(chapters[index].start), end: Int(end))
     }
 
     // MARK: Controls
@@ -180,13 +229,14 @@ final class Player {
         guard let episode else { return }
         position = kind == .finished ? duration : now
         lastEvent = .now
+        loggedChapter = chapter(at: position)
         let event = ListeningEvent(
             ts: lastEvent, event: kind, reason: reason,
             show: episode.show,
             episode: .init(title: episode.title, guid: episode.guid, url: episode.url),
             from: from.map { Int($0.rounded()) },
             position: Int(position.rounded()), duration: Int(duration.rounded()),
-            speed: speed, output: output
+            speed: speed, output: output, chapter: loggedChapter.map(id)
         )
         for listener in listeners.values { listener.yield(event) }
         defaults.set(kind == .finished ? 0 : position, forKey: "position:\(episode.id)")
@@ -216,6 +266,7 @@ final class Player {
                 guard id == self?.player.currentItem.map(ObjectIdentifier.init) else { return }
                 if let length, length.isFinite, length > 0 {
                     self?.duration = length
+                    self?.fitChapters()
                     self?.updateNowPlaying()
                 }
                 if let failure {
@@ -229,7 +280,11 @@ final class Player {
     private func tick() {
         guard isPlaying else { return }
         position = now
-        if Date.now.timeIntervalSince(lastEvent) >= progressInterval { emit(.progress) }
+        if chapter(at: position) != loggedChapter {
+            emit(.chapter)
+        } else if Date.now.timeIntervalSince(lastEvent) >= progressInterval {
+            emit(.progress)
+        }
     }
 
     private func finish(_ item: ObjectIdentifier?) {
@@ -308,8 +363,8 @@ final class Player {
         on(centre.skipForwardCommand) { $0.skip(by: Player.skipForward) }
         on(centre.skipBackwardCommand) { $0.skip(by: -Player.skipBack) }
         // Steering wheels send next and previous. Without chapters, they skip too.
-        on(centre.nextTrackCommand) { $0.skip(by: Player.skipForward) }
-        on(centre.previousTrackCommand) { $0.skip(by: -Player.skipBack) }
+        on(centre.nextTrackCommand) { $0.nextChapter() }
+        on(centre.previousTrackCommand) { $0.previousChapter() }
         centre.changePlaybackPositionCommand.addTarget { @Sendable [weak self] event in
             guard let time = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime else { return .commandFailed }
             Task { @MainActor in self?.seek(to: time) }
@@ -328,14 +383,28 @@ final class Player {
             MPNowPlayingInfoPropertyDefaultPlaybackRate: speed,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
         ]
+        let current = chapter(at: position)
+        if let current {
+            info[MPNowPlayingInfoPropertyChapterNumber] = current
+            info[MPNowPlayingInfoPropertyChapterCount] = chapters.count
+            // Car displays rarely show chapters, but most have a line for an album.
+            info[MPMediaItemPropertyAlbumTitle] = chapters[current].title
+        }
+        showArtwork(current.flatMap { chapters[$0].image } ?? episode.artwork)
         info[MPMediaItemPropertyArtwork] = artwork
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
-    private func loadArtwork(_ url: URL?) async {
-        guard let url, let image = await images?.image(url, .full), !Task.isCancelled else { return }
-        artwork = Self.artwork(image)
-        updateNowPlaying()
+    /// The last picture stays until the new one has loaded.
+    private func showArtwork(_ url: URL?) {
+        guard let url, url != shownArtwork else { return }
+        shownArtwork = url
+        artworkTask?.cancel()
+        artworkTask = Task {
+            guard let image = await images?.image(url, .full), !Task.isCancelled else { return }
+            artwork = Self.artwork(image)
+            updateNowPlaying()
+        }
     }
 
     /// Outside the main actor because the system asks for the image on its own queue.

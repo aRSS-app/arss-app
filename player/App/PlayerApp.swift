@@ -80,6 +80,9 @@ final class AppModel {
             if let episode = player.episode { self.downloads.finished(episode) }
             _ = playNext()
         }
+        if let last, let chapters = defaults.data(forKey: "chapters").flatMap({ try? JSONDecoder().decode([Chapter].self, from: $0) }) {
+            player.use(chapters, for: last)
+        }
         queue.onChange = { [weak self] in self?.updateDownloads() }
         kept.onChange = { [weak self] in self?.updateDownloads() }
         shows.onUnfollow = { [weak self] feed in
@@ -87,6 +90,7 @@ final class AppModel {
             self.downloads.forget(feed, keeping: queue.episodes + [player.episode].compactMap(\.self))
         }
         updateDownloads()
+        findChapters()
         shows.rules.onChange = { [weak self] in self?.fillQueue() }
         shows.onLoad = { [weak self] in self?.fillQueue() }
         let events = player.events()
@@ -135,8 +139,10 @@ final class AppModel {
         } else if episode.id != player.episode?.id {
             defaults.removeObject(forKey: "notes")
         }
+        if episode.id != player.episode?.id { defaults.removeObject(forKey: "chapters") }
         queue.take(episode)
         player.start(episode)
+        findChapters()
         fillQueue()
         updateDownloads()
         // The app only runs in the background while something plays, so this is the time to look for new episodes.
@@ -150,6 +156,45 @@ final class AppModel {
         let text = show?.notes[episode.guid] ?? (episode.id == player.episode?.id ? defaults.string(forKey: "notes") : nil) ?? ""
         // Some run to thousands of words.
         return await Task.detached { ShowNotes(text, duration: episode.duration) }.value
+    }
+
+    /// Looks for the playing episode's chapters: from its feed, then inside its audio, then in its show notes.
+    private func findChapters() {
+        guard let episode = player.episode else { return }
+        Task {
+            @MainActor func use(_ chapters: [Chapter]) {
+                guard episode.id == player.episode?.id else { return }
+                player.use(chapters, for: episode)
+                // Kept, so they're there even if its show is unfollowed.
+                defaults.set(try? JSONEncoder().encode(chapters), forKey: "chapters")
+            }
+            let show = library.show(episode.show.feed)
+            await show?.load()
+            let source = show?.chapters[episode.guid] ?? FeedChapters()
+            if let file = source.file {
+                let saved = library.chapterFiles.saved(file) ?? []
+                if !saved.isEmpty { use(saved) }
+                if let latest = await library.chapterFiles.latest(file), !latest.isEmpty { return use(latest) }
+                if !saved.isEmpty { return }
+            }
+            if !source.list.isEmpty { return use(source.list) }
+            let marked = await player.chaptersInFile()
+            if !marked.isEmpty { return use(marked) }
+            let listed = Chapter.list(in: await notes(for: episode))
+            if !listed.isEmpty { use(listed) }
+        }
+    }
+
+    /// An episode's chapters, if they can be had without downloading anything.
+    func knownChapters(feed: URL, guid: String) async -> [Chapter] {
+        if let episode = player.episode, episode.show.feed == feed, episode.guid == guid { return player.chapters }
+        guard let show = library.show(feed) else { return [] }
+        await show.load()
+        let source = show.chapters[guid] ?? FeedChapters()
+        if let saved = source.file.flatMap(library.chapterFiles.saved), !saved.isEmpty { return saved }
+        if !source.list.isEmpty { return source.list }
+        guard let text = show.notes[guid] else { return [] }
+        return await Task.detached { Chapter.list(in: ShowNotes(text)) }.value
     }
 
     /// Brings the automatic part of the queue up to date with the shows' rules.
@@ -169,6 +214,12 @@ final class AppModel {
         Task {
             isUpdatingDownloads = false
             downloads.update(queue: queue.episodes, current: player.episode) { player.progress(of: $0) }
+            // A downloaded episode should have its chapters offline too.
+            for show in library.shows {
+                for record in downloads.stored(from: show.url) {
+                    if let file = show.chapters[record.episode.guid]?.file { await library.chapterFiles.keep(file) }
+                }
+            }
         }
     }
 

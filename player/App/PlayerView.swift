@@ -34,7 +34,7 @@ struct PlayerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Sheet: Identifiable {
-        case shows, queue, log
+        case shows, queue, log, chapters
         var id: Self { self }
     }
 
@@ -73,6 +73,7 @@ struct PlayerView: View {
         .sheet(item: $sheet) { page in
             switch page {
             case .log: ListeningView(model: model)
+            case .chapters: ChaptersView(player: player, colour: colour)
             case .shows, .queue:
                 ShowsView(model: model, opening: page == .queue ? .queue : nil) { sheet = nil }
                     .presentationDragIndicator(.visible)
@@ -85,8 +86,11 @@ struct PlayerView: View {
     }
 
     private func cover(isShowing: Bool) -> some View {
-        ArtworkImage(url: episode.artwork, size: .full, store: model.library.artwork) {
-            Heading(episode.show.title).padding(28)
+        // A chapter's own picture, with the cover behind it until it loads.
+        ArtworkImage(url: chapter?.image, size: .full, store: model.library.artwork) {
+            ArtworkImage(url: episode.artwork, size: .full, store: model.library.artwork) {
+                Heading(episode.show.title).padding(28)
+            }
         }
         .overlay(alignment: .top) {
             // Keeps the clock and battery readable over a busy cover.
@@ -190,12 +194,39 @@ struct PlayerView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The chapter at the slider, even while it's being dragged.
+    private var chapterIndex: Int? { player.chapter(at: dragging ?? player.position) }
+    private var chapter: Chapter? { chapterIndex.map { player.chapters[$0] } }
+
+    /// Which chapter it is, with the one before and after either side. Tap the name for all of them.
+    private var chapters: some View {
+        HStack(spacing: 8) {
+            Button("Previous chapter", systemImage: "arrow.left.to.line", action: player.previousChapter)
+                .frame(width: 44, height: 44, alignment: .leading)
+            Button { sheet = .chapters } label: {
+                HStack(spacing: 8) {
+                    Text(chapter?.title ?? "Chapters").lineLimit(1)
+                    Image(systemName: "list.bullet").imageScale(.small)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(.rect)
+            }
+            .accessibilityLabel(chapterIndex.map { "Chapter \($0 + 1) of \(player.chapters.count): \(player.chapters[$0].title)" } ?? "Chapters")
+            Button("Next chapter", systemImage: "arrow.right.to.line", action: player.nextChapter)
+                .frame(width: 44, height: 44, alignment: .trailing)
+        }
+        .font(.headline.weight(.bold))
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+    }
+
     private var details: some View {
         VStack(alignment: .leading, spacing: 12) {
             times
             if let problem = player.problem ?? model.logProblem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").font(.subheadline.bold())
             }
+            if !player.chapters.isEmpty { chapters.padding(.vertical, -8) }
             Slider(
                 value: Binding(get: { dragging ?? player.position }, set: { dragging = $0 }),
                 in: 0...max(player.duration, 1)
@@ -206,6 +237,7 @@ struct PlayerView: View {
                 }
             }
             .accessibilityLabel("Position")
+            .overlay(alignment: .bottom) { ChapterMarks(chapters: player.chapters, duration: player.duration).offset(y: 6) }
             controls
             footer
         }

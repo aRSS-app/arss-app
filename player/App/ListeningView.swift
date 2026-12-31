@@ -155,6 +155,22 @@ struct ListeningView: View {
         shares("Played on", summary.outputs) { outputName($0) }
         // One speed all along isn't worth a chart.
         if summary.speeds.count > 1 { shares("Speed", summary.speeds) { $0 } }
+        if summary.chaptersInFull + summary.chaptersInPart > 0 {
+            section("Chapters") {
+                let counts = [("Heard in full", summary.chaptersInFull), ("Heard in part", summary.chaptersInPart)]
+                ForEach(counts, id: \.0) { name, count in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(name).font(.headline)
+                            Spacer()
+                            Text(count, format: .number).font(.subheadline.weight(.bold)).monospacedDigit()
+                        }
+                        ShareBar(share: Double(count) / Double(counts.map(\.1).max()!), colour: .primary)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
         section("Episodes") {
             let few = 5
             VStack(spacing: 0) {
@@ -363,6 +379,7 @@ extension ListeningEvent {
         let place = clock(Double(position)), start = clock(Double(from ?? position))
         return switch event {
         case .play: "Played from \(place)"
+        case .chapter: "Chapter: \(chapter?.title ?? "")"
         case .progress: "Still playing at \(place)"
         case .finished: "Finished"
         case .speed: "Speed changed to \(speed.formatted())×"

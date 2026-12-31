@@ -114,6 +114,32 @@ struct ListeningTests {
         #expect(history.sittings.first?.parts == [.init(from: 415, to: 500, plays: 1)])
     }
 
+    @Test func showsWhatWasHeardOfEachChapter() throws {
+        func event(_ kind: ListeningEvent.Kind, _ after: Double, at position: Int, from: Int? = nil, in chapter: Int?) throws -> ListeningEvent {
+            var event = try self.event(kind, after, at: position, from: from)
+            event.chapter = chapter.map { .init(title: "Chapter \($0)", start: $0 * 100, end: $0 * 100 + 100) }
+            return event
+        }
+        // All of 0, half of 1, past 2, then 3 twice.
+        let events = [
+            // Chapters weren't known until a few seconds in.
+            try event(.play, 0, at: 0, in: nil), try event(.chapter, 5, at: 5, in: 0), try event(.chapter, 100, at: 100, in: 1),
+            try event(.skip, 150, at: 300, from: 150, in: 3), try event(.skip, 250, at: 300, from: 400, in: 3), try event(.pause, 350, at: 400, in: 4),
+        ]
+        let summary = try summary(events)
+        #expect(summary.total == 350)
+        #expect(summary.chaptersInFull == 2)
+        #expect(summary.chaptersInPart == 1)
+
+        let logged = EpisodeHistory(events)
+        #expect(logged.chapters.map(\.title) == ["Chapter 0", "Chapter 1", "Chapter 3", "Chapter 4"])
+        // The feed's list also has the one that was skipped.
+        let full = EpisodeHistory(events, chapters: (0..<5).map { Chapter(start: Double($0) * 100, title: "\($0)") })
+        #expect(full.chapters.map(\.state) == [.full, .part, .skipped, .full, .ahead])
+        #expect(full.chapters.map(\.isReplayed) == [false, false, false, true, false])
+        #expect(full.chapters.last?.end == 1000)
+    }
+
     @Test func exportsWithoutNamesOrChosenShows() throws {
         let secret = URL(string: "https://example.com/feed?auth=abc")!
         let events = [

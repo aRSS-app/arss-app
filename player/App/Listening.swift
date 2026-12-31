@@ -15,6 +15,7 @@ struct Stretch: Equatable, Sendable {
     var output: String
     /// Stretches with the same number followed on without a pause or a jump.
     var run: Int
+    var chapter: ListeningEvent.ChapterID?
 
     /// Real time, so an hour at 2× counts as half an hour.
     var seconds: Double { min(Double(to - from) / speed, end.timeIntervalSince(start) + 1) }
@@ -36,7 +37,9 @@ extension ListeningEvent {
                 if to > last.position, last.speed > 0 {
                     stretches.append(Stretch(
                         show: event.show, episode: event.episode, duration: event.duration, start: last.ts, end: event.ts,
-                        from: last.position, to: to, speed: last.speed, output: last.output.type, run: run
+                        from: last.position, to: to, speed: last.speed, output: last.output.type, run: run,
+                        // They can turn up a moment after playing starts.
+                        chapter: last.chapter ?? event.chapter.flatMap { $0.start <= last.position ? $0 : nil }
                     ))
                 }
             }
@@ -48,7 +51,7 @@ extension ListeningEvent {
             case .seek, .skip:
                 run += 1
                 if open?.id == event.id { open = event }
-            case .speed, .output, .progress:
+            case .speed, .output, .progress, .chapter:
                 if open?.id == event.id { open = event }
             }
         }
@@ -127,6 +130,7 @@ struct ListeningSummary: Sendable {
     struct EpisodeTotal: Identifiable, Hashable, Sendable {
         let id: String
         var feed: URL
+        var guid: String
         var show: String
         var title: String
         var seconds: Double
@@ -152,6 +156,9 @@ struct ListeningSummary: Sendable {
     let episodes: [EpisodeTotal]
     let outputs: [Share]
     let speeds: [Share]
+    /// How many chapters were heard, by whether it was all of them.
+    let chaptersInFull: Int
+    let chaptersInPart: Int
 
     /// `events` should start a day early, so listening that began before the period isn't lost.
     init(_ events: [ListeningEvent], in period: Period, calendar: Calendar = .current) {
@@ -178,7 +185,7 @@ struct ListeningSummary: Sendable {
             let reached = stretch.duration > 0 ? min(1, Double(stretch.to) / Double(stretch.duration)) : nil
             let before = episodes[id]
             episodes[id] = EpisodeTotal(
-                id: id, feed: stretch.show.feed, show: stretch.show.title, title: stretch.episode.title,
+                id: id, feed: stretch.show.feed, guid: stretch.episode.guid, show: stretch.show.title, title: stretch.episode.title,
                 seconds: (before?.seconds ?? 0) + seconds, last: stretch.end, isFinished: finished.contains(id),
                 reached: [before?.reached, reached].compactMap(\.self).max()
             )
@@ -192,6 +199,50 @@ struct ListeningSummary: Sendable {
         }
         self.outputs = shares(outputs)
         self.speeds = shares(speeds)
+
+        let heard = Dictionary(grouping: stretches) { "\($0.show.feed.absoluteString) \($0.episode.guid)" }.values.flatMap { stretches in
+            let parts = EpisodeHistory.parts(stretches)
+            return Set(stretches.compactMap(\.chapter)).map { ChapterHeard(title: $0.title, start: $0.start, end: $0.end, parts: parts) }
+        }
+        chaptersInFull = heard.count { $0.state == .full }
+        chaptersInPart = heard.count { $0.state == .part }
+    }
+}
+
+/// How much of a chapter has been played.
+struct ChapterHeard: Equatable, Sendable {
+    enum State: Equatable, Sendable {
+        case full, part, skipped
+        /// Later than anything that's been played.
+        case ahead
+    }
+
+    var title: String
+    var start: Int
+    var end: Int
+    /// From 0 to 1.
+    var heard: Double
+    var isReplayed: Bool
+    private var isAhead: Bool
+
+    init(title: String, start: Int, end: Int, parts: [EpisodeHistory.Part]) {
+        self.title = title
+        self.start = start
+        self.end = end
+        func overlap(_ parts: [EpisodeHistory.Part]) -> Double {
+            Double(parts.reduce(0) { $0 + max(0, min($1.to, end) - max($1.from, start)) }) / Double(max(1, end - start))
+        }
+        heard = overlap(parts)
+        isAhead = start >= parts.last?.to ?? 0
+        // Going back a few seconds isn't playing it again.
+        isReplayed = overlap(parts.filter { $0.plays > 1 }) >= 0.5
+    }
+
+    /// With some leeway at both ends: a jump can clip the end, or land just inside one that wasn't wanted.
+    var state: State {
+        if heard >= 0.9 { return .full }
+        if heard * Double(end - start) >= 5 { return .part }
+        return isAhead ? .ahead : .skipped
     }
 }
 
@@ -219,18 +270,32 @@ struct EpisodeHistory: Sendable {
     let seconds: Double
     /// Latest first.
     let sittings: [Sitting]
+    /// In order. Without the feed's own list, only those the log has seen.
+    let chapters: [ChapterHeard]
 
     /// How much of the episode has been heard at least once, from 0 to 1.
     var heard: Double {
         duration > 0 ? min(1, Double(parts.reduce(0) { $0 + $1.to - $1.from }) / Double(duration)) : 0
     }
 
-    init(_ events: [ListeningEvent]) {
+    init(_ events: [ListeningEvent], chapters known: [Chapter] = []) {
         let events = events.sorted { $0.ts < $1.ts }
         let stretches = ListeningEvent.stretches(in: events)
         // The last known length, but always long enough to show everything played.
         duration = max(events.last { $0.duration > 0 }?.duration ?? 0, stretches.map(\.to).max() ?? 0)
-        parts = Self.parts(stretches)
+        let parts = Self.parts(stretches), length = duration
+        self.parts = parts
+        if known.isEmpty {
+            // Shows can change a chapter after it was logged, so the latest version counts.
+            chapters = Dictionary(events.compactMap(\.chapter).map { ($0.start, $0) }) { $1 }.values.sorted { $0.start < $1.start }
+                .map { ChapterHeard(title: $0.title, start: $0.start, end: $0.end, parts: parts) }
+        } else {
+            let within = known.filter { Int($0.start) < length }
+            chapters = within.enumerated().map { index, chapter in
+                let end = index + 1 < within.count ? Int(within[index + 1].start) : length
+                return ChapterHeard(title: chapter.title, start: Int(chapter.start), end: end, parts: parts)
+            }
+        }
         seconds = stretches.reduce(0) { $0 + $1.seconds }
 
         var groups: [[ListeningEvent]] = []
@@ -253,7 +318,7 @@ struct EpisodeHistory: Sendable {
     }
 
     /// Splits the episode wherever the number of plays changes.
-    private static func parts(_ stretches: [Stretch]) -> [Part] {
+    fileprivate static func parts(_ stretches: [Stretch]) -> [Part] {
         var changes: [Int: Int] = [:]
         for stretch in stretches {
             changes[stretch.from, default: 0] += 1
