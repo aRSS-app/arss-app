@@ -3,13 +3,19 @@ import SwiftUI
 @main
 struct PlayerApp: App {
     @State private var model = AppModel()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
-            if let episode = model.player.episode {
-                PlayerView(model: model, episode: episode)
-            } else {
-                ShowsView(model: model)
+            Group {
+                if let episode = model.player.episode {
+                    PlayerView(model: model, episode: episode)
+                } else {
+                    ShowsView(model: model)
+                }
+            }
+            .onChange(of: phase, initial: true) {
+                if phase == .active { Task { await model.library.openAutomatic() } }
             }
         }
     }
@@ -56,6 +62,8 @@ final class AppModel {
         player.onFinish = { [weak self] in
             if let next = self?.queue.next() { self?.choose(next) }
         }
+        shows.rules.onChange = { [weak self] in self?.fillQueue() }
+        shows.onLoad = { [weak self] in self?.fillQueue() }
         let events = player.events()
         Task {
             for await event in events {
@@ -77,8 +85,28 @@ final class AppModel {
         if let media = UserDefaults.standard.string(forKey: "media").flatMap(URL.init) { episode.url = media }
         #endif
         defaults.set(try? JSONEncoder().encode(episode), forKey: "episode")
-        queue.remove(episode)
+        queue.take(episode)
         player.start(episode)
+        fillQueue()
+        // The app only runs in the background while something plays, so this is the time to look for new episodes.
+        Task { await library.openAutomatic() }
+    }
+
+    /// Brings the automatic part of the queue up to date with the shows' rules.
+    private func fillQueue() {
+        queue.fill(
+            library.rules.all,
+            episodes: { library.show($0)?.episodes ?? [] },
+            isDone: { $0.id == player.episode?.id || player.progress(of: $0) == .played },
+            isStarted: { player.progress(of: $0) != .unplayed }
+        )
+    }
+
+    /// Never started, and older than the episodes its show keeps.
+    func isExpired(_ episode: Episode, in show: Subscription) -> Bool {
+        guard let rule = library.rules[show.url], rule.limit != nil, episode.id != player.episode?.id else { return false }
+        return player.progress(of: episode) == .unplayed && !queue.contains(episode)
+            && !rule.kept(show.episodes).contains { $0.id == episode.id }
     }
 
     /// How far through an episode the listener is, or its length if they haven't started.

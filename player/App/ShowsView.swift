@@ -85,7 +85,12 @@ struct ShowsView: View {
                 Button { path = [.show(show.url)] } label: {
                     HStack(spacing: 14) {
                         Avatar(url: show.artwork ?? library.colours.artwork(show.url), title: show.title, store: library.artwork)
-                        Text(show.title).font(.title2.weight(.black)).tightLines().multilineTextAlignment(.leading)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(show.title).font(.title2.weight(.black)).tightLines().multilineTextAlignment(.leading)
+                            if let rule = library.rules[show.url], let position = library.rules.position(of: show.url) {
+                                Text("Priority \(position) · \(rule.order.name) · \(QueueRule.name(of: rule.limit))").font(.subheadline)
+                            }
+                        }
                         Spacer()
                         Image(systemName: "chevron.right").font(.headline).accessibilityHidden(true)
                     }

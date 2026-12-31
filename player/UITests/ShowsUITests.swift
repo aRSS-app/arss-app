@@ -114,6 +114,39 @@ final class ShowsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove Second episode from the queue"].waitForExistence(timeout: 5))
     }
 
+    func testAShowQueuesItsOwnEpisodes() throws {
+        let app = try launch()
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 10))
+        row("House Finesse", app).tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 10))
+        app.buttons["Show options"].tap()
+        app.buttons["Settings"].tap()
+        let toggle = app.switches["Queue episodes automatically"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertFalse(row("Priority", app).exists)
+        toggle.switches.firstMatch.tap()
+        XCTAssertTrue(row("Priority", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(row("Play order", app).label.contains("Newest first"), row("Play order", app).label)
+        row("Episodes to keep", app).tap()
+        app.buttons["Latest 1"].tap()
+        app.buttons["Done"].tap()
+
+        // The older one has expired, but can still be queued by hand, ahead of the automatic one.
+        XCTAssertTrue(app.buttons["Remove Second episode from the queue"].waitForExistence(timeout: 5))
+        XCTAssertTrue(row("First episode", app).label.contains("Expired"), row("First episode", app).label)
+        app.buttons["Add First episode to the queue"].tap()
+        XCTAssertTrue(app.buttons["Remove First episode from the queue"].waitForExistence(timeout: 5))
+        XCTAssertFalse(row("First episode", app).label.contains("Expired"))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(row("House Finesse", app).label.contains("Priority 1"), row("House Finesse", app).label)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Queue'")).firstMatch.tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(row("First episode", app).label.contains("Placed by you"), row("First episode", app).label)
+        XCTAssertFalse(row("Second episode", app).label.contains("Placed by you"))
+        XCTAssertLessThan(row("First episode", app).frame.minY, row("Second episode", app).frame.minY)
+    }
+
     func testAddingAndUnfollowingShows() throws {
         let app = try launch()
         XCTAssertTrue(app.buttons["Add shows"].waitForExistence(timeout: 10))

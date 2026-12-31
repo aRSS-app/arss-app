@@ -27,6 +27,9 @@ final class Library {
     private(set) var shows: [Subscription] = []
     let colours: ShowColours
     let artwork: Artwork
+    let rules: QueueRules
+    /// Called when any show's episodes have loaded.
+    @ObservationIgnored var onLoad: (() -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let fetch: Fetch
@@ -39,6 +42,7 @@ final class Library {
         self.defaults = defaults
         self.folder = folder
         self.fetch = fetch
+        rules = QueueRules(defaults: defaults)
         colours = ShowColours(defaults: defaults, fetch: fetch)
         artwork = Artwork(folder: folder.appending(path: "Artwork"), fetch: fetch)
         // Only a first launch starts with House Finesse: once saved, an empty list stays empty.
@@ -108,8 +112,16 @@ final class Library {
         }
     }
 
+    /// Checks the shows that queue their own episodes for new ones.
+    func openAutomatic() async {
+        for rule in rules.all {
+            if let show = show(rule.feed) { await open(show) }
+        }
+    }
+
     func unfollow(_ show: Subscription) {
         shows.removeAll { $0 === show }
+        rules[show.url] = nil
         show.forget()
         save()
     }
@@ -125,7 +137,9 @@ final class Library {
     }
 
     private func subscription(_ title: String, _ url: URL) -> Subscription {
-        Subscription(title: title, url: url, folder: folder, fetch: fetch)
+        let new = Subscription(title: title, url: url, folder: folder, fetch: fetch)
+        new.onLoad = { [weak self] in self?.onLoad?() }
+        return new
     }
 
     private func refuseRepeat(of url: URL) throws {

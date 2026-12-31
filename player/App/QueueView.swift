@@ -13,7 +13,7 @@ struct QueueView: View {
                 .padding(.bottom, 20)
                 .plainRow()
             if queue.episodes.isEmpty {
-                Text("Nothing queued. Tap + beside an episode to add it.").font(.title3).plainRow()
+                Text("Nothing queued. Tap + beside an episode to add it, or turn on automatic queueing in a show's settings.").font(.title3).plainRow()
             }
             ForEach(queue.episodes) { episode in
                 let colour = model.library.colours[episode.show.feed]
@@ -25,9 +25,13 @@ struct QueueView: View {
                         Avatar(url: episode.artwork, title: episode.title, store: model.library.artwork)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(episode.title).font(.title3.weight(.black)).tightLines().multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text([episode.show.title, model.place(in: episode)].compactMap(\.self).joined(separator: " · ")).font(.subheadline)
                         }
                         Spacer(minLength: 0)
+                        if !queue.isAutomatic(episode) {
+                            Image(systemName: "pin.fill").font(.subheadline).accessibilityLabel("Placed by you")
+                        }
                         Image(systemName: "line.3.horizontal").font(.headline).accessibilityHidden(true)
                     }
                     .padding(.vertical, 14)

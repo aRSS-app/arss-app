@@ -12,6 +12,7 @@ final class Subscription {
     private(set) var isRefreshing = false
     private(set) var problem: String?
 
+    @ObservationIgnored var onLoad: (() -> Void)?
     @ObservationIgnored private let fetch: Library.Fetch
     @ObservationIgnored private let saved: URL
     @ObservationIgnored private var refreshed = Date.distantPast
@@ -61,6 +62,7 @@ final class Subscription {
         title = feed.title
         artwork = feed.artwork
         episodes = feed.episodes
+        onLoad?()
     }
 
     /// Long-running shows have big feeds, so they're read off the main thread.

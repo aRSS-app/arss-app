@@ -7,6 +7,7 @@ struct EpisodesView: View {
     /// Called once an episode is playing, so a sheet can close itself.
     let chosen: () -> Void
     let unfollow: () -> Void
+    @State private var showingSettings = false
 
     private var colour: ShowColour { model.library.colours[subscription.url] }
 
@@ -58,9 +59,11 @@ struct EpisodesView: View {
         .showColours(colour)
         .refreshable { await subscription.refresh() }
         .task { await model.library.open(subscription) }
+        .sheet(isPresented: $showingSettings) { ShowSettingsView(rules: model.library.rules, show: subscription) }
         .onChange(of: subscription.title) { model.library.save() }
         .toolbar {
             Menu("Show options", systemImage: "ellipsis") {
+                Button("Settings", systemImage: "slider.horizontal.3") { showingSettings = true }
                 Button("Unfollow", systemImage: "minus.circle", role: .destructive, action: unfollow)
             }
         }
@@ -76,7 +79,10 @@ struct EpisodesView: View {
                     .font(.title3.weight(isCurrent ? .black : .semibold))
                     .tightLines()
                     .multilineTextAlignment(.leading)
-                Text([episode.published?.formatted(date: .abbreviated, time: .omitted), model.place(in: episode)].compactMap(\.self).joined(separator: " · "))
+                Text([
+                    episode.published?.formatted(date: .abbreviated, time: .omitted),
+                    model.isExpired(episode, in: subscription) ? "Expired" : model.place(in: episode),
+                ].compactMap(\.self).joined(separator: " · "))
                     .font(.subheadline)
             }
         }
