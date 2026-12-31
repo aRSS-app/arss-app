@@ -2,7 +2,9 @@
 
 A native iPhone podcast player that keeps its own listening log. The plan and the log format are in [docs/podcast-player.md](../docs/podcast-player.md). It doesn't need an aRSS server.
 
-So far it follows one show, House Finesse. Choose an episode from its feed and it plays in the background with lock screen controls, with every action logged. Each episode picks up where you left it. The last copy of the feed is kept, so the list opens offline; pull down to check for new episodes.
+Follow shows, choose an episode and it plays in the background with lock screen controls, with every action logged. Each episode picks up where you left it. The last copy of the feed is kept, so the list opens offline; pull down to check for new episodes.
+
+It starts with House Finesse. Tap + on the Shows screen to add a show by its feed address (or its website, if that links to the feed), or to import an OPML file from another podcast app. To unfollow, swipe a show left or use the menu on its page. Your listening log and place in each episode are kept. Feeds are always fetched over https, because iOS refuses plain http.
 
 ## Run it on your iPhone
 
@@ -22,6 +24,6 @@ In the Files app: On My iPhone, aRSS player, Listening log. There's one `.jsonl`
 xcodebuild test -project aRSSPlayer.xcodeproj -scheme aRSSPlayer -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-They play silent files and read feeds they make themselves, so they need no network. The UI test taps through choosing and switching episodes.
+They play silent files and read feeds they make themselves, so they need no network. The UI tests tap through choosing episodes and managing shows.
 
-Debug builds also take launch arguments: `-feed <file URL>` (read instead of the real feed), `-media <file URL>` (played instead of any episode's audio) and `-progress <seconds>` (how often a playing episode is logged). Use `-media` when testing, because streaming a real episode counts towards the show's download figures.
+Debug builds also take launch arguments: `-fixtures <folder URL>` (feeds are read from files there named after the end of their address, with separate shows, places and log), `-media <file URL>` (played instead of any episode's audio) and `-progress <seconds>` (how often a playing episode is logged). Use `-media` when testing, because streaming a real episode counts towards the show's download figures.

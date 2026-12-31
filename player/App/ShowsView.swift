@@ -1,0 +1,183 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The shows, with each one's episodes a tap away. Opens on the show that's playing.
+struct ShowsView: View {
+    let model: AppModel
+    /// Called once an episode is playing, so a sheet can close itself.
+    let chosen: () -> Void
+    @State private var path: [URL]
+    @State private var adding = false
+    @State private var importing = false
+    @State private var imported: String?
+
+    private var library: Library { model.library }
+
+    init(model: AppModel, chosen: @escaping () -> Void = {}) {
+        self.model = model
+        self.chosen = chosen
+        let playing = model.player.episode.flatMap { model.library.show($0.show.feed) }
+        _path = State(initialValue: playing.map { [$0.url] } ?? [])
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            list
+                .navigationDestination(for: URL.self) { url in
+                    if let show = library.show(url) {
+                        EpisodesView(model: model, subscription: show, chosen: chosen) {
+                            path = []
+                            library.unfollow(show)
+                        }
+                    }
+                }
+        }
+        .tint(.ink)
+        .sheet(isPresented: $adding) {
+            AddShowView(library: library) { path = [$0.url] }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "opml"), .xml].compactMap(\.self)) { result in
+            do {
+                let file = try result.get()
+                let opened = file.startAccessingSecurityScopedResource()
+                defer { if opened { file.stopAccessingSecurityScopedResource() } }
+                let count = try library.importOPML(Data(contentsOf: file))
+                imported = count == 0 ? "You already follow every show in that file." : "Added \(count) \(count == 1 ? "show" : "shows")."
+            } catch {
+                imported = error.localizedDescription
+            }
+        }
+        .alert("Import from OPML", isPresented: Binding(get: { imported != nil }, set: { if !$0 { imported = nil } })) {
+            Button("OK") {}
+        } message: { Text(imported ?? "") }
+    }
+
+    private var list: some View {
+        List {
+            Heading("Shows")
+                .plainRow()
+                .padding(.bottom, 20)
+            if library.shows.isEmpty {
+                Text("You don't follow any shows yet. Tap + to add one.").font(.title3).plainRow()
+            }
+            ForEach(library.shows, id: \.url) { show in
+                Button { path = [show.url] } label: {
+                    HStack {
+                        Text(show.title).font(.title2.weight(.semibold)).multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.headline).accessibilityHidden(true)
+                    }
+                    .padding(.vertical, 18)
+                    .contentShape(.rect)
+                    .overlay(alignment: .bottom) { Rectangle().frame(height: 2) }
+                }
+                .buttonStyle(.plain)
+                .plainRow()
+                .swipeActions(allowsFullSwipe: false) {
+                    Button("Unfollow", role: .destructive) { library.unfollow(show) }.tint(.ink)
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .foregroundStyle(Color.ink)
+        .background(Color.showBackground.ignoresSafeArea())
+        .toolbar {
+            Menu("Add shows", systemImage: "plus") {
+                Button("Add by address", systemImage: "link") { adding = true }
+                Button("Import OPML file", systemImage: "square.and.arrow.down") { importing = true }
+            }
+        }
+    }
+}
+
+/// The big title at the top of a screen.
+struct Heading: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 64, weight: .black))
+            .tracking(-2)
+            .lineLimit(3)
+            .minimumScaleFactor(0.5)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private extension View {
+    func plainRow() -> some View {
+        listRowInsets(EdgeInsets(top: 0, leading: 28, bottom: 0, trailing: 28))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
+}
+
+private struct AddShowView: View {
+    let library: Library
+    let added: (Subscription) -> Void
+    @State private var address = ""
+    @State private var problem: String?
+    @State private var checking: Task<Void, Never>?
+    @FocusState private var typing: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Feed or website address", text: $address)
+                        .keyboardType(.URL)
+                        .textContentType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .focused($typing)
+                        .onSubmit(add)
+                } footer: {
+                    if let problem {
+                        Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    } else {
+                        Text("Paste the show's RSS feed, or its website if that links to the feed.")
+                    }
+                }
+            }
+            .navigationTitle("Add a show")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    if checking == nil {
+                        Button("Add", action: add).disabled(address.isEmpty)
+                    } else {
+                        ProgressView()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+        // Solid, because the bold colour behind makes small print hard to read.
+        .presentationBackground(Color(.systemGroupedBackground))
+        .onAppear { typing = true }
+        .onDisappear { checking?.cancel() }
+    }
+
+    private func add() {
+        guard checking == nil, !address.isEmpty else { return }
+        problem = nil
+        checking = Task {
+            defer { checking = nil }
+            do {
+                let show = try await library.add(address)
+                added(show)
+                dismiss()
+            } catch {
+                problem = error.localizedDescription
+                // Back to the address, ready to fix it.
+                typing = true
+            }
+        }
+    }
+}

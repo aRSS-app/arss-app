@@ -1,0 +1,106 @@
+import AVFoundation
+import XCTest
+
+/// Taps through the real app, with a local feed and a silent file so there's no network.
+@MainActor
+final class ShowsUITests: XCTestCase {
+    /// A folder of feeds named after the end of their address, plus something to play.
+    private func fixtures() throws -> (folder: URL, media: URL) {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let media = folder.appending(path: "silence.wav")
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 8000, channels: 1))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8000 * 600))
+        buffer.frameLength = buffer.frameCapacity
+        try AVAudioFile(forWriting: media, settings: format.settings).write(from: buffer)
+        try feed("Test show", ["First", "Second"]).write(to: folder.appending(path: "housefinesse"))
+        try feed("Another show", ["Other"]).write(to: folder.appending(path: "another"))
+        return (folder, media)
+    }
+
+    private func feed(_ show: String, _ titles: [String]) -> Data {
+        let items = titles.enumerated().map { index, title in
+            """
+            <item><title>\(title) episode</title><guid>\(title)</guid>
+            <pubDate>Thu, 0\(index + 1) Jan 2026 07:00:00 +0000</pubDate><itunes:duration>600</itunes:duration>
+            <enclosure url="https://example.com/\(index).mp3" type="audio/mpeg"/></item>
+            """
+        }.joined()
+        return Data(#"<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>\#(show)</title>\#(items)</channel></rss>"#.utf8)
+    }
+
+    private func launch() throws -> XCUIApplication {
+        let (folder, media) = try fixtures()
+        let app = XCUIApplication()
+        app.launchArguments = ["-fixtures", folder.absoluteString, "-media", media.absoluteString]
+        app.launch()
+        return app
+    }
+
+    private func row(_ title: String, _ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+    }
+
+    func testChoosingAndSwitchingEpisodes() throws {
+        let app = try launch()
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 10))
+        row("House Finesse", app).tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 10))
+        XCTAssertLessThan(row("Second episode", app).frame.minY, row("First episode", app).frame.minY, "Newest should come first")
+        row("First episode", app).tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["First episode"].exists)
+        app.buttons["Forward 30 seconds"].tap()
+
+        // It opens on the show that's playing.
+        app.buttons["Shows"].tap()
+        XCTAssertTrue(row("First episode", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(row("First episode", app).label.contains("Playing now"))
+        row("Second episode", app).tap()
+        XCTAssertTrue(app.staticTexts["Second episode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+
+        app.buttons["Shows"].tap()
+        XCTAssertTrue(row("First episode", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(row("First episode", app).label.contains("left"), row("First episode", app).label)
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10), "It should reopen paused")
+        XCTAssertTrue(app.staticTexts["Second episode"].exists)
+    }
+
+    func testAddingAndUnfollowingShows() throws {
+        let app = try launch()
+        XCTAssertTrue(app.buttons["Add shows"].waitForExistence(timeout: 10))
+
+        app.buttons["Add shows"].tap()
+        app.buttons["Add by address"].tap()
+        let field = app.textFields["Feed or website address"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("nonsense\n")
+        XCTAssertTrue(app.staticTexts["That isn't a web address."].waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + "example.com/another\n")
+
+        // Adding a show opens it, and playing from it closes the list.
+        XCTAssertTrue(row("Other episode", app).waitForExistence(timeout: 10))
+        row("Other episode", app).tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        app.buttons["Shows"].tap()
+        XCTAssertTrue(app.buttons["Show options"].waitForExistence(timeout: 5))
+        app.buttons["Show options"].tap()
+        app.buttons["Unfollow"].tap()
+
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 5))
+        XCTAssertFalse(row("Another show", app).exists)
+        row("House Finesse", app).swipeLeft()
+        app.buttons["Unfollow"].tap()
+        XCTAssertTrue(app.staticTexts["You don't follow any shows yet. Tap + to add one."].waitForExistence(timeout: 5))
+
+        // Unfollowing doesn't stop what's playing.
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+    }
+}

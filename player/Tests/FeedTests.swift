@@ -60,19 +60,22 @@ struct FeedTests {
 
     @MainActor @Test func keepsTheLastCopyWhenTheFeedCannotBeReached() async throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let source = folder.appending(path: "feed.xml")
-        try rss(#"<item><title>Kept</title><enclosure url="https://example.com/a.mp3" type="audio/mpeg"/></item>"#).write(to: source)
-        let first = Subscription(title: "Show", url: address, source: source, folder: folder)
+        let data = rss(#"<item><title>Kept</title><enclosure url="https://example.com/a.mp3" type="audio/mpeg"/></item>"#)
+        let first = Subscription(title: "Show", url: address, folder: folder) { _ in data }
         await first.open()
         #expect(first.problem == nil)
 
-        try FileManager.default.removeItem(at: source)
-        let second = Subscription(title: "Show", url: address, source: source, folder: folder)
+        let offline: Library.Fetch = { _ in throw URLError(.notConnectedToInternet) }
+        let second = Subscription(title: "Show", url: address, folder: folder, fetch: offline)
         await second.open()
         #expect(second.title == "Tea & Biscuits")
         #expect(second.episodes.map(\.title) == ["Kept"])
         #expect(second.episodes.first?.show.feed == address)
         #expect(second.problem != nil)
+
+        second.forget()
+        let third = Subscription(title: "Show", url: address, folder: folder, fetch: offline)
+        await third.open()
+        #expect(third.episodes.isEmpty)
     }
 }

@@ -3,20 +3,15 @@ import SwiftUI
 /// A show's episodes, newest first. Tapping one plays it.
 struct EpisodesView: View {
     let model: AppModel
+    let subscription: Subscription
     /// Called once an episode is playing, so a sheet can close itself.
-    var chosen: () -> Void = {}
-
-    private var subscription: Subscription { model.subscription }
+    let chosen: () -> Void
+    let unfollow: () -> Void
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                Text(subscription.title)
-                    .font(.system(size: 64, weight: .black))
-                    .tracking(-2)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.5)
-                    .accessibilityAddTraits(.isHeader)
+                Heading(subscription.title)
                     .padding(.bottom, 20)
                 if let problem = subscription.problem {
                     Label(problem, systemImage: "exclamationmark.triangle.fill")
@@ -40,13 +35,20 @@ struct EpisodesView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(28)
+            .padding(.horizontal, 28)
+            .padding(.bottom, 28)
         }
         .foregroundStyle(Color.ink)
         .tint(.ink)
         .background(Color.showBackground.ignoresSafeArea())
         .refreshable { await subscription.refresh() }
         .task { await subscription.open() }
+        .onChange(of: subscription.title) { model.library.save() }
+        .toolbar {
+            Menu("Show options", systemImage: "ellipsis") {
+                Button("Unfollow", systemImage: "minus.circle", role: .destructive, action: unfollow)
+            }
+        }
     }
 
     private func row(_ episode: Episode) -> some View {

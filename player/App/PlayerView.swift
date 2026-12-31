@@ -10,7 +10,7 @@ struct PlayerView: View {
     let model: AppModel
     let episode: Episode
     @State private var showingLog = false
-    @State private var showingEpisodes = false
+    @State private var showingShows = false
     /// Where the slider is while it's being dragged, so one drag logs one seek.
     @State private var dragging: Double?
 
@@ -18,11 +18,7 @@ struct PlayerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(episode.show.title)
-                .font(.system(size: 64, weight: .black))
-                .tracking(-2)
-                .lineLimit(3)
-                .minimumScaleFactor(0.5)
+            Heading(episode.show.title)
             Text(episode.title).font(.title2)
             Spacer(minLength: 0)
             Text(player.duration > 0 ? clock(player.duration - (dragging ?? player.position)) : "–:––")
@@ -55,8 +51,8 @@ struct PlayerView: View {
         .tint(.ink)
         .background(Color.showBackground.ignoresSafeArea())
         .sheet(isPresented: $showingLog) { LogView(model: model) }
-        .sheet(isPresented: $showingEpisodes) {
-            EpisodesView(model: model) { showingEpisodes = false }
+        .sheet(isPresented: $showingShows) {
+            ShowsView(model: model) { showingShows = false }
                 .presentationDragIndicator(.visible)
         }
     }
@@ -89,7 +85,7 @@ struct PlayerView: View {
                 }
             }
             Spacer()
-            Button("Episodes") { showingEpisodes = true }
+            Button("Shows") { showingShows = true }
             Spacer()
             Button("Listening log") { showingLog = true }
         }

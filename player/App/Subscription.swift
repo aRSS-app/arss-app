@@ -11,16 +11,15 @@ final class Subscription {
     private(set) var isRefreshing = false
     private(set) var problem: String?
 
-    @ObservationIgnored private let source: URL
+    @ObservationIgnored private let fetch: Library.Fetch
     @ObservationIgnored private let saved: URL
     @ObservationIgnored private var refreshed = Date.distantPast
 
-    /// `source` is where the feed is really read from, so tests can use a local file.
-    init(title: String, url: URL, source: URL? = nil, folder: URL = .cachesDirectory.appending(path: "Feeds")) {
+    init(title: String, url: URL, folder: URL, fetch: @escaping Library.Fetch) {
         self.title = title
         self.url = url
-        self.source = source ?? url
-        let name = SHA256.hash(data: Data(self.source.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        self.fetch = fetch
+        let name = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
         saved = folder.appending(path: "\(name).xml")
     }
 
@@ -35,14 +34,7 @@ final class Subscription {
         isRefreshing = true
         defer { isRefreshing = false }
         do {
-            let (data, response) = try await URLSession.shared.data(from: source)
-            if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 { throw URLError(.badServerResponse) }
-            show(try await parse(data))
-            problem = nil
-            refreshed = .now
-            // Only a convenience: without it the list still loads from the network next time.
-            try? FileManager.default.createDirectory(at: saved.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: saved, options: .atomic)
+            try await use(try await fetch(url))
         } catch is CancellationError {
         } catch let error as URLError where error.code == .cancelled {
             // The list was closed before it finished.
@@ -50,6 +42,19 @@ final class Subscription {
             problem = "Couldn't check for new episodes: \(error.localizedDescription)"
         }
     }
+
+    /// Takes a freshly downloaded feed, and keeps it for next time.
+    func use(_ data: Data) async throws {
+        show(try await parse(data))
+        problem = nil
+        refreshed = .now
+        // Only a convenience: without it the list still loads from the network next time.
+        try? FileManager.default.createDirectory(at: saved.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: saved, options: .atomic)
+    }
+
+    /// Clears the saved copy of the feed when a show is unfollowed.
+    func forget() { try? FileManager.default.removeItem(at: saved) }
 
     private func show(_ feed: Feed) {
         title = feed.title
