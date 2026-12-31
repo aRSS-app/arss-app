@@ -76,7 +76,7 @@ final class AppModel {
         player.onFinish = { [weak self] in
             guard let self else { return }
             if let episode = player.episode { self.downloads.finished(episode) }
-            if let next = queue.next() { choose(next) }
+            _ = playNext()
         }
         queue.onChange = { [weak self] in self?.updateDownloads() }
         kept.onChange = { [weak self] in self?.updateDownloads() }
@@ -103,6 +103,26 @@ final class AppModel {
 
     /// Plays an episode, and remembers it for next time the app opens.
     func choose(_ episode: Episode) {
+        if let current = player.episode, current.id != episode.id { queue.played(current) }
+        start(episode)
+    }
+
+    /// Moves on to the next episode in the queue. False if there isn't one.
+    func playNext() -> Bool {
+        guard let next = queue.next() else { return false }
+        choose(next)
+        return true
+    }
+
+    /// Goes back to the episode that played before this one. False if there isn't one.
+    func playPrevious() -> Bool {
+        let isDone = player.episode.map { player.progress(of: $0) == .played } ?? true
+        guard let previous = queue.previous(replacing: player.episode, isDone: isDone) else { return false }
+        start(previous)
+        return true
+    }
+
+    private func start(_ episode: Episode) {
         var episode = episode
         #if DEBUG
         if let media = UserDefaults.standard.string(forKey: "media").flatMap(URL.init) { episode.url = media }

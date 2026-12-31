@@ -29,11 +29,19 @@ struct PlayerView: View {
     @State private var dragging: Double?
     /// How far the cover has been turned, in degrees. Its other side has the show notes.
     @State private var turn = 0.0
+    /// What a double tap did, shown for a moment.
+    @State private var hint: Hint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Sheet: Identifiable {
         case shows, queue, log
         var id: Self { self }
+    }
+
+    private struct Hint: Equatable {
+        let id = UUID()
+        var icon: String
+        var text: String?
     }
 
     private var player: Player { model.player }
@@ -85,20 +93,33 @@ struct PlayerView: View {
             LinearGradient(colors: [Color(colour).opacity(0.85), Color(colour).opacity(0)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 80)
         }
-        .overlay(alignment: .bottom) {
-            // Always dark, to be readable on any artwork.
-            HStack(spacing: 8) {
-                Button("Show notes", systemImage: "text.alignleft") { flip(-180) }
-                    .labelStyle(.iconOnly)
-                    .font(.headline.weight(.bold))
-                    .frame(width: 44, height: 44)
-                    .foregroundStyle(Color(ShowColour.lightInk))
-                    .background(Color(ShowColour.darkInk).opacity(0.7), in: .circle)
-                    .contentShape(.circle)
-                    .buttonStyle(.plain)
-                Spacer(minLength: 0)
-                nextUp
+        .overlay { doubleTaps }
+        .overlay {
+            if let hint {
+                VStack(spacing: 8) {
+                    Image(systemName: hint.icon).font(.largeTitle.weight(.black))
+                    if let text = hint.text { Text(text).font(.headline.weight(.bold)) }
+                }
+                .padding(20)
+                .foregroundStyle(Color(ShowColour.lightInk))
+                .background(Color(ShowColour.darkInk).opacity(0.7), in: .rect(cornerRadius: 20))
+                .allowsHitTesting(false)
+                .transition(.opacity)
             }
+        }
+        .animation(.easeOut(duration: 0.2), value: hint)
+        .sensoryFeedback(trigger: hint) { _, new in new.map { $0.text == nil ? .success : .warning } }
+        .task(id: hint) {
+            try? await Task.sleep(for: .seconds(hint?.text == nil ? 0.7 : 1.5))
+            if !Task.isCancelled { hint = nil }
+        }
+        .overlay(alignment: .bottom) {
+            ZStack {
+                Button { flip(-180) } label: { CoverPill(icon: "text.alignleft") }
+                    .accessibilityLabel("Show notes")
+                queueButton.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .buttonStyle(.plain)
             .padding(16)
             .modifier(Present(isShowing))
         }
@@ -114,8 +135,8 @@ struct PlayerView: View {
                     .allowsHitTesting(false)
             }
             .overlay(alignment: .bottom) { Rectangle().frame(height: 3) }
-            // Where the button on the front ends up when it's turned over.
-            .overlay(alignment: .bottomTrailing) {
+            // In the same place as the button on the front.
+            .overlay(alignment: .bottom) {
                 Button("Show cover", systemImage: "photo") { flip(180) }
                     .labelStyle(.iconOnly)
                     .font(.headline.weight(.bold))
@@ -129,26 +150,39 @@ struct PlayerView: View {
             }
     }
 
-    /// What the queue plays next, over the corner of the cover.
-    @ViewBuilder private var nextUp: some View {
-        if let next = model.queue.episodes.first {
-            Button { sheet = .queue } label: {
-                Label("Next: \(next.title)", systemImage: Queue.icon)
-                    .font(.subheadline.weight(.bold))
-                    .lineLimit(1)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .foregroundStyle(Color(ShowColour.lightInk))
-                    .background(Color(ShowColour.darkInk).opacity(0.7), in: .capsule)
-                    .contentShape(.capsule)
+    /// Opens the queue, with how many are in it.
+    private var queueButton: some View {
+        let queued = model.queue.episodes
+        return Button { sheet = .queue } label: { CoverPill(icon: Queue.icon, count: queued.count) }
+            .accessibilityLabel(queued.first.map { "Queue, \(queued.count), next: \($0.title)" } ?? "Queue, empty")
+    }
+
+    /// Double tap the left of the cover for the previous episode, or the right for the next. The middle does nothing, to avoid mistakes.
+    private var doubleTaps: some View {
+        GeometryReader { area in
+            HStack(spacing: 0) {
+                Color.clear.contentShape(.rect).onTapGesture(count: 2, perform: previous).frame(width: area.size.width * 0.4)
+                Spacer(minLength: 0)
+                Color.clear.contentShape(.rect).onTapGesture(count: 2, perform: next).frame(width: area.size.width * 0.4)
             }
-            .buttonStyle(.plain)
         }
+        .accessibilityHidden(true)
+    }
+
+    private func previous() { moved(model.playPrevious(), "backward.end.fill", "Nothing played before this") }
+    private func next() { moved(model.playNext(), "forward.end.fill", "Nothing in the queue") }
+
+    private func moved(_ worked: Bool, _ icon: String, _ problem: String) {
+        hint = Hint(icon: icon, text: worked ? nil : problem)
+        if !worked { AccessibilityNotification.Announcement(problem).post() }
     }
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(episode.title).font(.title2.weight(.black)).tightLines().lineLimit(2)
+                // The same as double tapping the cover, for VoiceOver.
+                .accessibilityAction(named: "Next episode", next)
+                .accessibilityAction(named: "Previous episode", previous)
             Text(episode.show.title).font(.headline)
         }
         .padding(.horizontal, 28)
@@ -266,6 +300,27 @@ struct PlayerView: View {
     private var log: some View {
         Button { sheet = .log } label: { Pill("Log", icon: "list.bullet", colour: colour) }
             .accessibilityLabel("Listening log")
+    }
+}
+
+/// A button over the cover. Always dark, to be readable on any artwork.
+private struct CoverPill: View {
+    let icon: String
+    var count = 0
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+            if count > 0 { Text(count, format: .number).monospacedDigit() }
+        }
+        .font(.headline.weight(.bold))
+        .padding(.horizontal, count > 0 ? 14 : 0)
+        .frame(minWidth: 44, minHeight: 44)
+        .foregroundStyle(Color(ShowColour.lightInk))
+        .background(Color(ShowColour.darkInk).opacity(0.7), in: .capsule)
+        // Dark covers would swallow it otherwise.
+        .overlay(Capsule().strokeBorder(Color(ShowColour.lightInk).opacity(0.6), lineWidth: 2))
+        .contentShape(.capsule)
     }
 }
 

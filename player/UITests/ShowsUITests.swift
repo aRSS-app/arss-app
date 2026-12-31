@@ -92,10 +92,10 @@ final class ShowsUITests: XCTestCase {
         row("Second episode", app).tap()
 
         // The queue is still there after reopening.
-        XCTAssertTrue(app.buttons["Next: First episode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Queue, 1, next: First episode"].waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
-        app.buttons["Next: First episode"].tap()
+        app.buttons["Queue, 1, next: First episode"].tap()
         XCTAssertTrue(row("First episode", app).waitForExistence(timeout: 5))
         app.swipeDown(velocity: .fast)
 
@@ -103,7 +103,7 @@ final class ShowsUITests: XCTestCase {
         app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 1)
         XCTAssertTrue(app.staticTexts["First episode"].waitForExistence(timeout: 10), "It should move on to the queued episode")
         XCTAssertTrue(app.buttons["Pause"].exists)
-        XCTAssertFalse(app.buttons["Next: First episode"].exists)
+        XCTAssertTrue(app.buttons["Queue, empty"].exists)
 
         // The finished one is marked as played, and can be queued again from its menu.
         app.buttons["Shows"].tap()
@@ -193,6 +193,34 @@ final class ShowsUITests: XCTestCase {
         app.buttons["Shows"].tap()
         waitFor("First episode", "NOT label CONTAINS 'Downloaded'")
         waitFor("Second episode", "label CONTAINS 'Downloaded'")
+    }
+
+    func testDoubleTappingTheCover() throws {
+        let app = try launch()
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 10))
+        row("House Finesse", app).tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 10))
+        app.buttons["Add First episode to the queue"].tap()
+        row("Second episode", app).tap()
+        XCTAssertTrue(app.buttons["Queue, 1, next: First episode"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["Show notes"].frame.midX, app.frame.midX, accuracy: 1)
+        XCTAssertGreaterThan(app.buttons["Queue, 1, next: First episode"].frame.minX, app.buttons["Show notes"].frame.maxX)
+        let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.25)), right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.25))
+
+        left.doubleTap()
+        XCTAssertTrue(app.staticTexts["Nothing played before this"].waitForExistence(timeout: 2))
+        right.doubleTap()
+        XCTAssertTrue(app.staticTexts["First episode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Queue, empty"].exists)
+        right.doubleTap()
+        XCTAssertTrue(app.staticTexts["Nothing in the queue"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["First episode"].exists)
+
+        // Going back lines this one up to return to.
+        left.doubleTap()
+        XCTAssertTrue(app.staticTexts["Second episode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Queue, 1, next: First episode"].exists)
+        XCTAssertTrue(app.buttons["Pause"].exists)
     }
 
     func testTurningTheCoverOver() throws {

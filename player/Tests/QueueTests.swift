@@ -50,4 +50,19 @@ struct QueueTests {
         #expect(first.next() == nil)
         #expect(Queue(defaults: defaults).episodes.isEmpty)
     }
+
+    @Test func goesBackThroughWhatPlayed() {
+        let first = queue("d")
+        for guid in ["a", "b", "a"] { first.played(episode(guid)) }
+        #expect(first.history.map(\.guid) == ["b", "a"])
+        let queue = Queue(defaults: defaults)
+        #expect(queue.previous(replacing: episode("c"), isDone: false)?.guid == "a")
+        #expect(queue.episodes.map(\.guid) == ["c", "d"])
+        // A finished one isn't queued again.
+        #expect(queue.previous(replacing: episode("a"), isDone: true)?.guid == "b")
+        #expect(queue.previous(replacing: episode("b"), isDone: false) == nil)
+        #expect(queue.episodes.map(\.guid) == ["c", "d"])
+        for number in 1...25 { queue.played(episode("\(number)")) }
+        #expect(queue.history.count == 20)
+    }
 }

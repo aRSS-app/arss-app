@@ -24,6 +24,7 @@ final class Queue {
         }
         placed = saved("queue")
         automatic = saved("queue.automatic")
+        history = saved("history")
         skipped = Set(defaults.stringArray(forKey: "queue.skipped") ?? [])
     }
 
@@ -94,6 +95,26 @@ final class Queue {
         let next = episodes.first
         if let next { take(next) }
         return next
+    }
+
+    // MARK: Going back
+
+    /// What played before the current episode, latest last.
+    @ObservationIgnored private(set) var history: [Episode] {
+        didSet { if history != oldValue { defaults.set(try? JSONEncoder().encode(history), forKey: "history") } }
+    }
+
+    /// Remembers an episode as it makes way for another.
+    func played(_ episode: Episode) { history = (history.filter { $0.id != episode.id } + [episode]).suffix(20) }
+
+    /// Takes the last episode off the history. The one it replaces goes back to the front of the queue, unless it's finished.
+    func previous(replacing current: Episode?, isDone: Bool) -> Episode? {
+        while let last = history.popLast() {
+            guard last.id != current?.id else { continue }
+            if let current, !isDone { playNext(current) }
+            return last
+        }
+        return nil
     }
 
     // MARK: By rule
