@@ -53,6 +53,16 @@ final class ShowsUITests: XCTestCase {
         XCTAssertGreaterThan(app.staticTexts["First episode"].frame.minY, app.frame.height * 0.45, "The artwork should fill the top half")
         app.buttons["Forward 30 seconds"].tap()
 
+        // The buttons along the bottom, in order and on one row, even with a longer speed.
+        app.buttons["Speed, 1×"].tap()
+        app.buttons["1.2×"].tap()
+        let bottom = [app.buttons["Shows"], app.buttons["Speed, 1.2×"], app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Output, '")).firstMatch, app.buttons["Listening log"]]
+        for button in bottom { XCTAssertTrue(button.waitForExistence(timeout: 5), button.debugDescription) }
+        for (left, right) in zip(bottom, bottom.dropFirst()) {
+            XCTAssertLessThanOrEqual(left.frame.maxX, right.frame.minX)
+            XCTAssertEqual(left.frame.midY, right.frame.midY, accuracy: 2)
+        }
+
         // It opens on the show that's playing.
         app.buttons["Shows"].tap()
         XCTAssertTrue(row("First episode", app).waitForExistence(timeout: 5))

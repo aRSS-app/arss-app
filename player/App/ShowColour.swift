@@ -17,6 +17,11 @@ struct ShowColour: Codable, Equatable, Sendable {
 
     var ink: ShowColour { contrast(with: .darkInk) >= contrast(with: .lightInk) ? .darkInk : .lightInk }
 
+    /// This colour with its ink laid over it at half strength, as small buttons have.
+    var halfInk: ShowColour {
+        ShowColour(red: (red + ink.red) / 2, green: (green + ink.green) / 2, blue: (blue + ink.blue) / 2)
+    }
+
     /// The WCAG contrast ratio, from 1 to 21.
     func contrast(with other: ShowColour) -> Double {
         let (a, b) = (luminance, other.luminance)

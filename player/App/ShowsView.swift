@@ -64,7 +64,7 @@ struct ShowsView: View {
                 Button { path = [show.url] } label: {
                     HStack(spacing: 14) {
                         Avatar(url: show.artwork ?? library.colours.artwork(show.url), title: show.title, store: library.artwork)
-                        Text(show.title).font(.title2.weight(.black)).multilineTextAlignment(.leading)
+                        Text(show.title).font(.title2.weight(.black)).tightLines().multilineTextAlignment(.leading)
                         Spacer()
                         Image(systemName: "chevron.right").font(.headline).accessibilityHidden(true)
                     }
@@ -101,6 +101,7 @@ struct Heading: View {
         Text(text)
             .font(.system(size: 64, weight: .black))
             .tracking(-2)
+            .tightLines(0.8)
             .lineLimit(3)
             .minimumScaleFactor(0.5)
             .accessibilityAddTraits(.isHeader)

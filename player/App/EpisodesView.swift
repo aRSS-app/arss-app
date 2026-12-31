@@ -14,7 +14,7 @@ struct EpisodesView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 Heading(subscription.title)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, 28)
                 if let problem = subscription.problem {
                     Label(problem, systemImage: "exclamationmark.triangle.fill")
                         .font(.subheadline.bold())
@@ -59,6 +59,7 @@ struct EpisodesView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(episode.title)
                     .font(.title3.weight(isCurrent ? .black : .semibold))
+                    .tightLines()
                     .multilineTextAlignment(.leading)
                 Text(details(episode, isCurrent: isCurrent)).font(.subheadline)
             }

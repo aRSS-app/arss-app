@@ -1,3 +1,4 @@
+import AVKit
 import SwiftUI
 
 extension Color {
@@ -5,6 +6,11 @@ extension Color {
 }
 
 extension View {
+    /// Pulls the lines of a wrapped title together. Before iOS 26 they keep the font's own spacing.
+    @ViewBuilder func tightLines(_ factor: Double = 1) -> some View {
+        if #available(iOS 26, *) { lineHeight(.multiple(factor: factor)) } else { self }
+    }
+
     /// Fills the screen with a show's colour, with everything on it in its ink.
     func showColours(_ colour: ShowColour) -> some View {
         foregroundStyle(Color(colour.ink))
@@ -58,7 +64,7 @@ struct PlayerView: View {
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(episode.title).font(.title2.weight(.black)).lineLimit(2)
+            Text(episode.title).font(.title2.weight(.black)).tightLines().lineLimit(2)
             Text(episode.show.title).font(.headline)
         }
         .padding(.horizontal, 28)
@@ -68,14 +74,7 @@ struct PlayerView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(player.duration > 0 ? clock(player.duration - (dragging ?? player.position)) : "–:––")
-                .font(.system(size: 72, weight: .black))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .accessibilityLabel("Time left")
-                .accessibilityValue(clock(player.duration - player.position))
-            Text("left of \(clock(player.duration)) · \(player.output.name)").font(.headline)
+            times
             if let problem = player.problem ?? model.logProblem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").font(.subheadline.bold())
             }
@@ -118,20 +117,152 @@ struct PlayerView: View {
         .buttonStyle(.plain)
     }
 
-    private var footer: some View {
-        HStack {
-            Menu("\(player.speed.formatted())× speed") {
-                ForEach(Player.speeds, id: \.self) { speed in
-                    Button("\(speed.formatted())×") { player.setSpeed(speed) }
-                }
-            }
-            Spacer()
-            Button("Shows") { showingShows = true }
-            Spacer()
-            Button("Listening log") { showingLog = true }
+    /// Where you are, large, with the total beside it in the last third.
+    private var times: some View {
+        let position = clock(dragging ?? player.position)
+        let total = player.duration > 0 ? clock(player.duration) : "–:––"
+        return Thirds {
+            Text(position)
+                .font(.system(size: 72, weight: .black))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(total)
+                .font(.title2.weight(.bold))
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .font(.headline)
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Position")
+        .accessibilityValue("\(position) of \(total)")
+    }
+
+    private var footer: some View {
+        // One row, or two by two when large text needs it.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                shows.fixedSize()
+                Spacer(minLength: 6)
+                speed.fixedSize()
+                Spacer(minLength: 6)
+                // A long name, such as someone's AirPods, is cut short rather than breaking the row.
+                output.frame(idealWidth: 90).layoutPriority(1)
+                Spacer(minLength: 6)
+                log.fixedSize()
+            }
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                GridRow { shows; speed }
+                GridRow { output; log }
+            }
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, -8)
+    }
+
+    private var shows: some View {
+        Button { showingShows = true } label: { Pill("Shows", icon: "chevron.left", colour: colour) }
+    }
+
+    private var speed: some View {
+        Menu {
+            ForEach(Player.speeds, id: \.self) { speed in
+                Button("\(speed.formatted())×") { player.setSpeed(speed) }
+            }
+        } label: { Pill("\(player.speed.formatted())×", icon: "gauge.with.dots.needle.67percent", colour: colour) }
+        .accessibilityLabel("Speed, \(player.speed.formatted())×")
+    }
+
+    private var output: some View {
+        Pill(player.output.name, icon: player.output.icon, colour: colour)
+            .accessibilityHidden(true)
+            .overlay { OutputPicker(label: "Output, \(player.output.name)") }
+    }
+
+    private var log: some View {
+        Button { showingLog = true } label: { Pill("Log", icon: "list.bullet", colour: colour) }
+            .accessibilityLabel("Listening log")
+    }
+}
+
+/// Splits a row into two thirds and one third, lined up on the text's baseline.
+private struct Thirds: Layout {
+    private let gap = 8.0
+
+    private func widths(_ total: Double) -> [Double] { [(total - gap) * 2 / 3, (total - gap) / 3] }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        let heights = zip(subviews, widths(width)).map { $0.sizeThatFits(.init(width: $1, height: nil)).height }
+        return CGSize(width: width, height: heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let proposals = widths(bounds.width).map { ProposedViewSize(width: $0, height: nil) }
+        let baselines = zip(subviews, proposals).map { $0.dimensions(in: $1)[.lastTextBaseline] }
+        let baseline = baselines.max() ?? 0
+        var x = bounds.minX
+        for (index, view) in subviews.enumerated() {
+            view.place(at: CGPoint(x: x, y: bounds.minY + baseline - baselines[index]), proposal: proposals[index])
+            x += (proposals[index].width ?? 0) + gap
+        }
+    }
+}
+
+/// A small button shape: the play button's ink at half strength.
+private struct Pill: View {
+    let text: String
+    let icon: String
+    let colour: ShowColour
+
+    init(_ text: String, icon: String, colour: ShowColour) {
+        self.text = text
+        self.icon = icon
+        self.colour = colour
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon).symbolRenderingMode(.monochrome).imageScale(.small)
+            Text(text).lineLimit(1)
+        }
+        .font(.subheadline.weight(.bold))
+        .padding(.horizontal, 10)
         .frame(minHeight: 44)
+        .foregroundStyle(Color(colour.halfInk.ink))
+        .background(Color(colour.ink).opacity(0.5), in: .capsule)
+        .contentShape(.capsule)
+    }
+}
+
+/// The system's own output picker, laid invisibly over a pill. It can only be opened by tapping its button.
+private struct OutputPicker: UIViewRepresentable {
+    let label: String
+
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.tintColor = .clear
+        view.activeTintColor = .clear
+        return view
+    }
+
+    func updateUIView(_ view: AVRoutePickerView, context: Context) {
+        view.isAccessibilityElement = true
+        view.accessibilityTraits = .button
+        view.accessibilityLabel = label
+    }
+}
+
+private extension ListeningEvent.Output {
+    var icon: String {
+        switch type {
+        case "none": "speaker.slash.fill"
+        case "wired": "headphones"
+        case "bluetooth": name.localizedCaseInsensitiveContains("airpods") ? "airpods" : "headphones"
+        case "car": "car.fill"
+        case "airplay": "airplayaudio"
+        default: "speaker.wave.2.fill"
+        }
     }
 }
 
