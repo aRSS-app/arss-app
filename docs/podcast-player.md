@@ -18,6 +18,20 @@ The same aim as aRSS, reclaiming content from the algorithm, applied to audio an
 - Chapters (next and previous jump chapters) and transcripts where the feed provides them
 - Minimalist design: big type, bold colour, a colour per show taken from its artwork. The cover fills the top half of the player, and lists have round covers
 
+## Show notes (next)
+
+An episode's description from its feed, on a card in the show's colour.
+
+- **On the player:** swipe the cover left to turn it over to the notes, and back again. The title and controls stay where they are. A small button does the same, so it can be found without knowing the swipe
+- **In lists:** hold an episode and choose Show notes, to read about it before playing or queueing it
+- **What's on it:** the date and length, then the notes with their paragraphs, lists and links. Links open in the browser
+- **Times:** one like 12:34 becomes a button that jumps there. Many shows list their chapters this way, so this gives some of the use of chapters early, and could fill in for shows without proper ones
+- **Which text:** feeds can have several versions (`content:encoded`, `description` and `itunes:summary`), and the short one is sometimes only a teaser. Use the fullest
+- **Safety:** notes are untrusted HTML. Show text, lists and web links only, with no scripts, and leave out images at first, because loading them can tell the sender who's reading
+- **Offline:** they're in the saved feed already, so there's nothing more to download
+
+In five feeds checked on 31 December 2026, all had notes. Times appear in nearly every episode of Syntax and Managing Engineers, but in only nine of House Finesse's 328.
+
 ## Playing other content (later)
 
 The aim is to play anything the listener has or can subscribe to, in one queue and one log. Services checked 31 December 2026.
@@ -48,7 +62,7 @@ The aim is to play anything the listener has or can subscribe to, in one queue a
 - The [API](https://developers.soundcloud.com/docs/api/guide) can stream other public tracks, unless the uploader restricts them. It needs a registered app and a secret, which can't be kept safe inside an app, so it would need a small server
 - Its [terms](https://developers.soundcloud.com/docs/api/terms-of-use) rule out downloads and offline listening, and using the audio as input to AI, so no downloads or made-on-the-phone transcripts for those tracks
 
-**Order:** video in feeds, then files and folders (which covers Bandcamp), then SoundCloud feeds from a profile address. The SoundCloud API only if feeds prove too thin.
+**Order:** video in feeds first. Files and folders (which covers Bandcamp) come after chapters, then SoundCloud feeds from a profile address. The SoundCloud API only if feeds prove too thin.
 
 ## Chapters and transcripts (later)
 
@@ -144,8 +158,10 @@ The Listening log screen shows the latest events and can share today's file. Sti
 1. One episode playing in the background, with lock screen controls and the event log (built; the log is in the app's own folder in Files, and choosing another folder comes later)
 2. OPML, feeds and subscriptions (built: add a show by feed or website address, import OPML, unfollow, and a colour per show from its artwork, with show and episode covers throughout; OPML export comes later)
 3. Queue and per-show rules (built: a queue you fill and order by hand, which plays on by itself, then each show's own episodes by priority, play order and keep limit; checking for new episodes while nothing is playing comes later)
-4. Downloads
-5. Seeing and sharing the listening log
-6. Other content: video in feeds, then files and iCloud folders, then SoundCloud feeds
-7. Chapters
-8. Transcripts
+4. Show notes
+5. Downloads
+6. Seeing and sharing the listening log
+7. Video in feeds
+8. Chapters
+9. Files and iCloud folders, then SoundCloud feeds
+10. Transcripts
