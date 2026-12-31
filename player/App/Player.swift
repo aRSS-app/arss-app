@@ -2,7 +2,7 @@ import AVFoundation
 import MediaPlayer
 import Observation
 
-/// Plays one episode and announces everything that happens to it.
+/// Plays one episode at a time and announces everything that happens to it.
 /// It knows nothing about the log: listeners subscribe with `events()`.
 @MainActor @Observable
 final class Player {
@@ -10,15 +10,15 @@ final class Player {
     static let skipBack = 15.0
     static let speeds = [0.8, 1, 1.2, 1.5, 2]
 
-    let episode: Episode
+    private(set) var episode: Episode?
     private(set) var isPlaying = false
     private(set) var position = 0.0
-    private(set) var duration: Double
+    private(set) var duration = 0.0
     private(set) var speed = 1.0
     private(set) var output = Player.currentOutput()
     private(set) var problem: String?
 
-    @ObservationIgnored private let player: AVPlayer
+    @ObservationIgnored private let player = AVPlayer()
     @ObservationIgnored private let progressInterval: TimeInterval
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var listeners: [UUID: AsyncStream<ListeningEvent>.Continuation] = [:]
@@ -28,23 +28,15 @@ final class Player {
     @ObservationIgnored private var seekTarget: Double?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var artwork: MPMediaItemArtwork?
+    @ObservationIgnored private var artworkTask: Task<Void, Never>?
 
-    private var positionKey: String { "position:\(episode.guid)" }
-
-    init(episode: Episode, progressInterval: TimeInterval = 120, defaults: UserDefaults = .standard) {
-        self.episode = episode
+    init(episode: Episode? = nil, progressInterval: TimeInterval = 120, defaults: UserDefaults = .standard) {
         self.progressInterval = progressInterval
         self.defaults = defaults
-        duration = episode.duration
-        player = AVPlayer(url: episode.url)
-
-        let saved = defaults.double(forKey: "position:\(episode.guid)")
-        if saved > 0 { move(to: saved) }
         observePlayback()
         observeAudioSession()
         addRemoteCommands()
-        updateNowPlaying()
-        Task { await loadArtwork() }
+        if let episode { load(episode) }
     }
 
     /// Each caller gets its own stream of every event from now on.
@@ -58,12 +50,50 @@ final class Player {
         return stream
     }
 
+    // MARK: Choosing an episode
+
+    enum Progress: Equatable {
+        case unplayed, started(Double), played
+    }
+
+    func progress(of episode: Episode) -> Progress {
+        let position = defaults.double(forKey: "position:\(episode.id)")
+        if position > 0 { return .started(position) }
+        return defaults.bool(forKey: "played:\(episode.id)") ? .played : .unplayed
+    }
+
+    /// Plays an episode from where it was left, first closing off the one before it.
+    func start(_ new: Episode) {
+        if new.id != episode?.id {
+            pause(because: .switched)
+            load(new)
+        }
+        play()
+    }
+
+    private func load(_ new: Episode) {
+        episode = new
+        duration = new.duration
+        problem = nil
+        position = 0
+        seekTarget = nil
+        resumeAfterInterruption = false
+        player.replaceCurrentItem(with: AVPlayerItem(url: new.url))
+        observeStatus()
+        if case .started(let saved) = progress(of: new) { move(to: saved) }
+
+        artwork = nil
+        updateNowPlaying()
+        artworkTask?.cancel()
+        artworkTask = Task { await loadArtwork(new.artwork) }
+    }
+
     // MARK: Controls
 
     func toggle() { isPlaying ? pause() : play() }
 
     func play() {
-        guard !isPlaying else { return }
+        guard let episode, !isPlaying else { return }
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
@@ -117,8 +147,10 @@ final class Player {
     }
 
     private func jump(to seconds: Double, as kind: ListeningEvent.Kind) {
+        guard episode != nil else { return }
         let from = now
-        move(to: min(max(0, seconds), duration))
+        // Some feeds leave out the length, and it isn't known until the media loads.
+        move(to: min(max(0, seconds), duration > 0 ? duration : .greatestFiniteMagnitude))
         emit(kind, from: from)
     }
 
@@ -137,6 +169,7 @@ final class Player {
     // MARK: Events
 
     private func emit(_ kind: ListeningEvent.Kind, reason: ListeningEvent.PauseReason? = nil, from: Double? = nil) {
+        guard let episode else { return }
         position = kind == .finished ? duration : now
         lastEvent = .now
         let event = ListeningEvent(
@@ -148,7 +181,8 @@ final class Player {
             speed: speed, output: output
         )
         for listener in listeners.values { listener.yield(event) }
-        defaults.set(kind == .finished ? 0 : position, forKey: positionKey)
+        defaults.set(kind == .finished ? 0 : position, forKey: "position:\(episode.id)")
+        if kind == .finished { defaults.set(true, forKey: "played:\(episode.id)") }
         updateNowPlaying()
     }
 
@@ -162,14 +196,16 @@ final class Player {
             let item = (note.object as? AVPlayerItem).map(ObjectIdentifier.init)
             MainActor.assumeIsolated { self?.finish(item) }
         }
-        observeStatus()
     }
 
     private func observeStatus() {
         statusObservation = player.currentItem?.observe(\.status) { [weak self] item, _ in
             let failure = item.status == .failed ? item.error?.localizedDescription ?? "Unknown error" : nil
             let length = item.status == .readyToPlay ? item.duration.seconds : nil
+            let id = ObjectIdentifier(item)
             Task { @MainActor in
+                // News about an episode that has since been switched away from.
+                guard id == self?.player.currentItem.map(ObjectIdentifier.init) else { return }
                 if let length, length.isFinite, length > 0 {
                     self?.duration = length
                     self?.updateNowPlaying()
@@ -273,6 +309,7 @@ final class Player {
     }
 
     private func updateNowPlaying() {
+        guard let episode else { return }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: episode.title,
             MPMediaItemPropertyArtist: episode.show.title,
@@ -286,10 +323,10 @@ final class Player {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
-    private func loadArtwork() async {
-        guard let url = episode.artwork,
+    private func loadArtwork(_ url: URL?) async {
+        guard let url,
               let (data, _) = try? await URLSession.shared.data(from: url),
-              let image = UIImage(data: data) else { return }
+              let image = UIImage(data: data), !Task.isCancelled else { return }
         artwork = Self.artwork(image)
         updateNowPlaying()
     }

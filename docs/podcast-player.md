@@ -1,6 +1,6 @@
 # aRSS player: a native companion app
 
-Status: slice one is built, in [player/](../player). Written 27 December 2026.
+Status: slice one and the first part of slice two are built, in [player/](../player). Written 27 December 2026.
 
 The same aim as aRSS, reclaiming content from the algorithm, applied to audio and video, with creators seeing engagement and getting rewarded.
 
@@ -31,7 +31,7 @@ Every event identifies the show by its feed URL, and the episode by its GUID and
 | `event` | When |
 | --- | --- |
 | `play`, `finished` | Playback starts, or reaches the end |
-| `pause` | Playback stops. `reason` is `tapped`, `interrupted`, `output_disconnected` or `failed` |
+| `pause` | Playback stops. `reason` is `tapped`, `interrupted`, `output_disconnected`, `failed` or `switched` (another episode was chosen) |
 | `seek`, `skip` | The listener jumps. `from` is where they were and `position` is where they landed |
 | `speed`, `output` | The speed or audio output changes |
 | `progress` | Every two minutes while playing, so a crash loses little |
@@ -72,7 +72,7 @@ Each unbroken stretch of listening becomes one `play` action; a pause, seek or s
 ## Build order
 
 1. One episode playing in the background, with lock screen controls and the event log (built; the log is in the app's own folder in Files, and choosing another folder comes later)
-2. OPML, feeds and subscriptions
+2. OPML, feeds and subscriptions (started: House Finesse's feed is read and you choose an episode from it; adding other shows and OPML import are next)
 3. Queue and per-show rules
 4. Downloads
 5. Chapters, then transcripts

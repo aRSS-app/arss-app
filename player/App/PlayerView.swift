@@ -1,26 +1,31 @@
 import SwiftUI
 
+extension Color {
+    // Taken from each show's artwork in a later slice.
+    static let showBackground = Color(red: 1, green: 0.353, blue: 0.122)
+    static let ink = Color(red: 0.078, green: 0.067, blue: 0.059)
+}
+
 struct PlayerView: View {
     let model: AppModel
+    let episode: Episode
     @State private var showingLog = false
+    @State private var showingEpisodes = false
     /// Where the slider is while it's being dragged, so one drag logs one seek.
     @State private var dragging: Double?
 
     private var player: Player { model.player }
-    // Taken from the artwork automatically in a later slice.
-    private let background = Color(red: 1, green: 0.353, blue: 0.122)
-    private let ink = Color(red: 0.078, green: 0.067, blue: 0.059)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(player.episode.show.title)
+            Text(episode.show.title)
                 .font(.system(size: 64, weight: .black))
                 .tracking(-2)
                 .lineLimit(3)
                 .minimumScaleFactor(0.5)
-            Text(player.episode.title).font(.title2)
+            Text(episode.title).font(.title2)
             Spacer(minLength: 0)
-            Text(clock(player.duration - (dragging ?? player.position)))
+            Text(player.duration > 0 ? clock(player.duration - (dragging ?? player.position)) : "–:––")
                 .font(.system(size: 88, weight: .black))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -46,10 +51,14 @@ struct PlayerView: View {
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .foregroundStyle(ink)
-        .tint(ink)
-        .background(background.ignoresSafeArea())
+        .foregroundStyle(Color.ink)
+        .tint(.ink)
+        .background(Color.showBackground.ignoresSafeArea())
         .sheet(isPresented: $showingLog) { LogView(model: model) }
+        .sheet(isPresented: $showingEpisodes) {
+            EpisodesView(model: model) { showingEpisodes = false }
+                .presentationDragIndicator(.visible)
+        }
     }
 
     private var controls: some View {
@@ -61,8 +70,8 @@ struct PlayerView: View {
                 .labelStyle(.titleOnly)
                 .font(.title.weight(.black))
                 .frame(width: 148, height: 76)
-                .foregroundStyle(background)
-                .background(ink, in: .capsule)
+                .foregroundStyle(Color.showBackground)
+                .background(Color.ink, in: .capsule)
             Spacer()
             Button("Forward 30 seconds", systemImage: "goforward.30") { player.skip(by: Player.skipForward) }
                 .frame(minWidth: 64, minHeight: 64)
@@ -79,6 +88,8 @@ struct PlayerView: View {
                     Button("\(speed.formatted())×") { player.setSpeed(speed) }
                 }
             }
+            Spacer()
+            Button("Episodes") { showingEpisodes = true }
             Spacer()
             Button("Listening log") { showingLog = true }
         }
@@ -97,6 +108,7 @@ struct LogView: View {
             List(Array(model.recent.enumerated()), id: \.offset) { _, event in
                 VStack(alignment: .leading) {
                     Text(title(event)).font(.headline)
+                    Text(event.episode.title).font(.subheadline)
                     Text("\(event.ts.formatted(date: .omitted, time: .standard)) · \(place(event)) · \(event.output.name) (\(event.output.type))")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

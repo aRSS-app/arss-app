@@ -6,10 +6,10 @@ struct EventLogTests {
     private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
 
     private func event(_ ts: String, _ kind: ListeningEvent.Kind = .play) throws -> ListeningEvent {
-        let episode = Episode.sample
         return ListeningEvent(
             ts: try Date(ts, strategy: .iso8601), event: kind, reason: kind == .pause ? .tapped : nil,
-            show: episode.show, episode: .init(title: episode.title, guid: episode.guid, url: episode.url),
+            show: .init(title: "Show", feed: URL(string: "https://example.com/feed")!),
+            episode: .init(title: "Episode", guid: "abc", url: URL(string: "https://example.com/abc.mp3")!),
             from: nil, position: 1284, duration: 3723, speed: 1, output: .init(name: "AirPods", type: "bluetooth")
         )
     }
@@ -35,7 +35,7 @@ struct EventLogTests {
         let log = EventLog(folder: folder)
         try await log.append(pause)
         #expect(try lines(log.file(for: pause.ts)) == [#"""
-        {"duration":3723,"episode":{"guid":"https://pinecast.com/guid/fb35cca7-9cef-4668-a03b-6f92256bc2d0","title":"HF355 with Andi King","url":"https://op3.dev/e/pinecast.com/listen/fb35cca7-9cef-4668-a03b-6f92256bc2d0.mp3?source=rss&ext=asset.mp3"},"event":"pause","output":{"name":"AirPods","type":"bluetooth"},"position":1284,"reason":"tapped","show":{"feed":"https://pinecast.com/feed/housefinesse","title":"House Finesse"},"speed":1,"ts":"2026-12-25T12:37:00Z"}
+        {"duration":3723,"episode":{"guid":"abc","title":"Episode","url":"https://example.com/abc.mp3"},"event":"pause","output":{"name":"AirPods","type":"bluetooth"},"position":1284,"reason":"tapped","show":{"feed":"https://example.com/feed","title":"Show"},"speed":1,"ts":"2026-12-25T12:37:00Z"}
         """#])
     }
 

@@ -14,6 +14,8 @@ struct ListeningEvent: Codable, Equatable, Sendable {
         case interrupted
         case outputDisconnected = "output_disconnected"
         case failed
+        /// Another episode was chosen while this one was playing.
+        case switched
     }
 
     struct EpisodeID: Codable, Equatable, Sendable {

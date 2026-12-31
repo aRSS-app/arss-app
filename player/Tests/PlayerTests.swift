@@ -15,10 +15,10 @@ struct PlayerTests {
         let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames))
         buffer.frameLength = frames
         try AVAudioFile(forWriting: url, settings: format.settings).write(from: buffer)
-        var episode = Episode.sample
-        episode.url = url
-        episode.duration = seconds
-        return episode
+        return Episode(
+            show: .init(title: "Show", feed: URL(string: "https://example.com/feed")!),
+            title: "Episode", guid: url.lastPathComponent, url: url, duration: seconds
+        )
     }
 
     /// Collects a known number of events, giving up after ten seconds.
@@ -121,7 +121,7 @@ struct PlayerTests {
     }
 
     @Test func aBrokenEpisodeSaysSo() async throws {
-        var broken = Episode.sample
+        var broken = try episode(seconds: 1)
         broken.url = URL.temporaryDirectory.appending(path: "missing.mp3")
         let player = Player(episode: broken, defaults: defaults)
         let stream = player.events()
@@ -129,5 +129,73 @@ struct PlayerTests {
         let events = await next(2, from: stream)
         #expect(events.last?.reason == .failed)
         #expect(player.problem != nil)
+    }
+
+    @Test func switchingEpisodeClosesOffTheOldOneAndKeepsItsPlace() async throws {
+        let (first, second) = (try episode(seconds: 300), try episode(seconds: 60))
+        let player = Player(defaults: defaults)
+        let stream = player.events()
+        player.start(first)
+        player.seek(to: 120)
+        player.start(second)
+        #expect(player.position == 0)
+        #expect(player.duration == 60)
+        player.start(first)
+        #expect(player.position == 120)
+        let events = await next(6, from: stream)
+        #expect(events.map(\.event) == [.play, .seek, .pause, .play, .pause, .play])
+        #expect(events.map(\.reason) == [nil, nil, .switched, nil, .switched, nil])
+        #expect(events.map(\.episode.guid) == [first, first, first, second, second, first].map(\.guid))
+        #expect(events.map(\.position) == [0, 120, 120, 0, 0, 120])
+        #expect(player.progress(of: first) == .started(120))
+    }
+
+    @Test func choosingTheCurrentEpisodeCarriesOn() async throws {
+        let episode = try episode(seconds: 300)
+        let player = Player(defaults: defaults)
+        let stream = player.events()
+        player.start(episode)
+        player.start(episode)
+        player.pause()
+        player.start(episode)
+        let events = await next(3, from: stream)
+        #expect(events.map(\.event) == [.play, .pause, .play])
+    }
+
+    @Test func playbackMovesOnFromTheSavedPlace() async throws {
+        let episode = try episode(seconds: 300)
+        Player(episode: episode, defaults: defaults).seek(to: 120)
+        let player = Player(progressInterval: 1, defaults: defaults)
+        let stream = player.events()
+        player.start(episode)
+        let events = await next(3, from: stream)
+        #expect(events.map(\.event) == [.play, .progress, .progress])
+        #expect((121...124).contains(events.last?.position ?? 0))
+    }
+
+    @Test func aFinishedEpisodeCountsAsPlayed() async throws {
+        let episode = try episode(seconds: 1)
+        let player = Player(defaults: defaults)
+        #expect(player.progress(of: episode) == .unplayed)
+        let stream = player.events()
+        player.start(episode)
+        #expect(await next(2, from: stream).last?.event == .finished)
+        #expect(player.progress(of: episode) == .played)
+    }
+
+    @Test func skipsWorkBeforeTheLengthIsKnown() async throws {
+        var episode = try episode(seconds: 300)
+        episode.duration = 0
+        let player = Player(episode: episode, defaults: defaults)
+        player.skip(by: 30)
+        #expect(player.position == 30)
+    }
+
+    @Test func nothingChosenMeansNothingHappens() async throws {
+        let player = Player(defaults: defaults)
+        player.play()
+        player.skip(by: 30)
+        #expect(!player.isPlaying)
+        #expect(player.position == 0)
     }
 }

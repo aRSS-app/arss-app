@@ -6,7 +6,7 @@
       </BuildActionEntries>
    </BuildAction>
    <TestAction buildConfiguration="Debug">
-      <Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A55000000000000000000005" BuildableName="aRSSPlayerTests.xctest" BlueprintName="aRSSPlayerTests" ReferencedContainer="container:aRSSPlayer.xcodeproj"/></TestableReference></Testables>
+      <Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A55000000000000000000005" BuildableName="aRSSPlayerTests.xctest" BlueprintName="aRSSPlayerTests" ReferencedContainer="container:aRSSPlayer.xcodeproj"/></TestableReference><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A55000000000000000000026" BuildableName="aRSSPlayerUITests.xctest" BlueprintName="aRSSPlayerUITests" ReferencedContainer="container:aRSSPlayer.xcodeproj"/></TestableReference></Testables>
    </TestAction>
    <LaunchAction buildConfiguration="Debug">
       <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A55000000000000000000004" BuildableName="aRSSPlayer.app" BlueprintName="aRSSPlayer" ReferencedContainer="container:aRSSPlayer.xcodeproj"/></BuildableProductRunnable>

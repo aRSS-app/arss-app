@@ -6,20 +6,26 @@
 	objects = {
 		A5500000000000000000001B = {isa = PBXContainerItemProxy; containerPortal = A55000000000000000000001; proxyType = 1; remoteGlobalIDString = A55000000000000000000004; remoteInfo = aRSSPlayer; };
 		A5500000000000000000001A = {isa = PBXTargetDependency; target = A55000000000000000000004; targetProxy = A5500000000000000000001B; };
+		A55000000000000000000020 = {isa = PBXTargetDependency; target = A55000000000000000000004; targetProxy = A5500000000000000000001B; };
 		A55000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = aRSSPlayer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A5500000000000000000000A = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = aRSSPlayerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A55000000000000000000021 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = aRSSPlayerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A55000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		A5500000000000000000001C = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A55000000000000000000006 = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
 		A55000000000000000000007 = {isa = PBXFileSystemSynchronizedRootGroup; path = Tests; sourceTree = "<group>"; };
-		A55000000000000000000003 = {isa = PBXGroup; children = (A55000000000000000000009, A5500000000000000000000A); name = Products; sourceTree = "<group>"; };
-		A55000000000000000000002 = {isa = PBXGroup; children = (A55000000000000000000006, A55000000000000000000007, A5500000000000000000001C, A55000000000000000000008, A55000000000000000000003); sourceTree = "<group>"; };
+		A55000000000000000000022 = {isa = PBXFileSystemSynchronizedRootGroup; path = UITests; sourceTree = "<group>"; };
+		A55000000000000000000003 = {isa = PBXGroup; children = (A55000000000000000000009, A5500000000000000000000A, A55000000000000000000021); name = Products; sourceTree = "<group>"; };
+		A55000000000000000000002 = {isa = PBXGroup; children = (A55000000000000000000006, A55000000000000000000007, A55000000000000000000022, A5500000000000000000001C, A55000000000000000000008, A55000000000000000000003); sourceTree = "<group>"; };
 		A5500000000000000000000B = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A5500000000000000000000C = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A5500000000000000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A5500000000000000000000E = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A5500000000000000000000F = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A55000000000000000000010 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A55000000000000000000023 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A55000000000000000000024 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A55000000000000000000025 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A55000000000000000000004 = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A55000000000000000000014;
@@ -44,9 +50,21 @@
 			productReference = A5500000000000000000000A;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		A55000000000000000000026 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A55000000000000000000027;
+			buildPhases = (A55000000000000000000023, A55000000000000000000024, A55000000000000000000025);
+			buildRules = ();
+			dependencies = (A55000000000000000000020);
+			fileSystemSynchronizedGroups = (A55000000000000000000022);
+			name = aRSSPlayerUITests;
+			productName = aRSSPlayerUITests;
+			productReference = A55000000000000000000021;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		A55000000000000000000001 = {
 			isa = PBXProject;
-			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2730; TargetAttributes = {A55000000000000000000005 = {TestTargetID = A55000000000000000000004; }; }; };
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2730; TargetAttributes = {A55000000000000000000005 = {TestTargetID = A55000000000000000000004; }; A55000000000000000000026 = {TestTargetID = A55000000000000000000004; }; }; };
 			buildConfigurationList = A55000000000000000000011;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -56,7 +74,7 @@
 			productRefGroup = A55000000000000000000003;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (A55000000000000000000004, A55000000000000000000005);
+			targets = (A55000000000000000000004, A55000000000000000000005, A55000000000000000000026);
 		};
 		A55000000000000000000012 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -140,6 +158,27 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/aRSSPlayer.app/aRSSPlayer";
 			};
 			name = Release;
+		};
+		A55000000000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = app.arss.player.uitests;
+				TEST_TARGET_NAME = aRSSPlayer;
+			};
+			name = Debug;
+		};
+		A55000000000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = app.arss.player.uitests;
+				TEST_TARGET_NAME = aRSSPlayer;
+			};
+			name = Release;
+		};
+		A55000000000000000000027 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A55000000000000000000028, A55000000000000000000029);
+			defaultConfigurationName = Release;
 		};
 		A55000000000000000000011 = {
 			isa = XCConfigurationList;

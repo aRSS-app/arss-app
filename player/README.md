@@ -2,7 +2,7 @@
 
 A native iPhone podcast player that keeps its own listening log. The plan and the log format are in [docs/podcast-player.md](../docs/podcast-player.md). It doesn't need an aRSS server.
 
-This is slice one: a single hard-coded episode, playing in the background with lock screen controls, with every action logged.
+So far it follows one show, House Finesse. Choose an episode from its feed and it plays in the background with lock screen controls, with every action logged. Each episode picks up where you left it. The last copy of the feed is kept, so the list opens offline; pull down to check for new episodes.
 
 ## Run it on your iPhone
 
@@ -22,6 +22,6 @@ In the Files app: On My iPhone, aRSS player, Listening log. There's one `.jsonl`
 xcodebuild test -project aRSSPlayer.xcodeproj -scheme aRSSPlayer -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-They play a silent file they make themselves, so they need no network.
+They play silent files and read feeds they make themselves, so they need no network. The UI test taps through choosing and switching episodes.
 
-Debug builds also take launch arguments: `-autoplay YES`, `-media <file URL>` and `-progress <seconds>` (how often a playing episode is logged). Use `-media` when testing, because streaming the real episode counts towards the show's download figures.
+Debug builds also take launch arguments: `-feed <file URL>` (read instead of the real feed), `-media <file URL>` (played instead of any episode's audio) and `-progress <seconds>` (how often a playing episode is logged). Use `-media` when testing, because streaming a real episode counts towards the show's download figures.
