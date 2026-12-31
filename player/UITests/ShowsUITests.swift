@@ -103,6 +103,15 @@ final class ShowsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["First episode"].waitForExistence(timeout: 10), "It should move on to the queued episode")
         XCTAssertTrue(app.buttons["Pause"].exists)
         XCTAssertFalse(app.buttons["Next: First episode"].exists)
+
+        // The finished one is marked as played, and can be queued again from its menu.
+        app.buttons["Shows"].tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(row("Second episode", app).label.contains("Played"), row("Second episode", app).label)
+        XCTAssertFalse(app.buttons["Add Second episode to the queue"].exists)
+        row("Second episode", app).press(forDuration: 1.2)
+        app.buttons["Add to queue"].tap()
+        XCTAssertTrue(app.buttons["Remove Second episode from the queue"].waitForExistence(timeout: 5))
     }
 
     func testAddingAndUnfollowingShows() throws {

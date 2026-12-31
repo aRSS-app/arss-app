@@ -9,7 +9,7 @@ struct QueueView: View {
 
     var body: some View {
         List {
-            Heading("Up next")
+            Heading("Queue")
                 .padding(.bottom, 20)
                 .plainRow()
             if queue.episodes.isEmpty {

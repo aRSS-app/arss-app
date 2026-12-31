@@ -4,6 +4,9 @@ import Observation
 /// What plays after the current episode, in order. Episodes are kept whole, so they stay if their show is unfollowed.
 @MainActor @Observable
 final class Queue {
+    /// Stands for the queue everywhere in the app.
+    static let icon = "text.line.first.and.arrowtriangle.forward"
+
     private(set) var episodes: [Episode] {
         didSet { defaults.set(try? JSONEncoder().encode(episodes), forKey: "queue") }
     }

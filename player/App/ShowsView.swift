@@ -67,8 +67,8 @@ struct ShowsView: View {
                 .plainRow()
             Button { path = [.queue] } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "text.line.first.and.arrowtriangle.forward").font(.title2.weight(.bold)).frame(width: 52, height: 52)
-                    Text("Up next").font(.title2.weight(.black))
+                    Image(systemName: Queue.icon).font(.title2.weight(.bold)).frame(width: 52, height: 52)
+                    Text("Queue").font(.title2.weight(.black))
                     Spacer()
                     Text(model.queue.episodes.count, format: .number).font(.title3.weight(.bold)).monospacedDigit()
                     Image(systemName: "chevron.right").font(.headline).accessibilityHidden(true)

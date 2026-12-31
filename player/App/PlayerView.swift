@@ -49,6 +49,7 @@ struct PlayerView: View {
                     LinearGradient(colors: [Color(colour).opacity(0.85), Color(colour).opacity(0)], startPoint: .top, endPoint: .bottom)
                         .frame(height: 80)
                 }
+                .overlay(alignment: .bottomTrailing) { nextUp.padding(16) }
                 titles.layoutPriority(1)
                 Spacer(minLength: 0).layoutPriority(-1)
                 details.layoutPriority(1)
@@ -69,20 +70,27 @@ struct PlayerView: View {
         }
     }
 
+    /// What the queue plays next, over the corner of the cover. Always dark, to be readable on any artwork.
+    @ViewBuilder private var nextUp: some View {
+        if let next = model.queue.episodes.first {
+            Button { sheet = .queue } label: {
+                Label("Next: \(next.title)", systemImage: Queue.icon)
+                    .font(.subheadline.weight(.bold))
+                    .lineLimit(1)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .foregroundStyle(Color(ShowColour.lightInk))
+                    .background(Color(ShowColour.darkInk).opacity(0.7), in: .capsule)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(episode.title).font(.title2.weight(.black)).tightLines().lineLimit(2)
             Text(episode.show.title).font(.headline)
-            if let next = model.queue.episodes.first {
-                Button { sheet = .queue } label: {
-                    Label("Next: \(next.title)", systemImage: "text.line.first.and.arrowtriangle.forward")
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
         }
         .padding(.horizontal, 28)
         .padding(.top, 20)

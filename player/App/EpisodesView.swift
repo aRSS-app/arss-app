@@ -35,13 +35,19 @@ struct EpisodesView: View {
                             model.choose(episode)
                             chosen()
                         } label: { row(episode) }
-                        if episode.id != model.player.episode?.id { queueButton(episode) }
+                        if episode.id != model.player.episode?.id { status(episode) }
                     }
                     .buttonStyle(.plain)
+                    .opacity(isDone(episode) ? 0.5 : 1)
                     .overlay(alignment: .bottom) { Rectangle().frame(height: 2) }
                     .contextMenu {
                         if episode.id != model.player.episode?.id {
-                            Button("Play next", systemImage: "text.line.first.and.arrowtriangle.forward") { model.queue.playNext(episode) }
+                            Button("Play next", systemImage: "text.insert") { model.queue.playNext(episode) }
+                            if model.queue.contains(episode) {
+                                Button("Remove from queue", systemImage: "minus.circle") { model.queue.remove(episode) }
+                            } else {
+                                Button("Add to queue", systemImage: "plus.circle") { model.queue.add(episode) }
+                            }
                         }
                     }
                 }
@@ -80,14 +86,40 @@ struct EpisodesView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func queueButton(_ episode: Episode) -> some View {
-        let isQueued = model.queue.contains(episode)
-        return Button { isQueued ? model.queue.remove(episode) : model.queue.add(episode) } label: {
-            Image(systemName: isQueued ? "checkmark.circle.fill" : "plus.circle")
-                .font(.title2.weight(.semibold))
-                .frame(width: 48, height: 48, alignment: .trailing)
-                .contentShape(.rect)
+    /// Played, and not lined up to be played again.
+    private func isDone(_ episode: Episode) -> Bool {
+        episode.id != model.player.episode?.id && model.player.progress(of: episode) == .played && !model.queue.contains(episode)
+    }
+
+    /// A tick once played, otherwise a button to queue it. Played episodes can still be queued by holding the row.
+    @ViewBuilder private func status(_ episode: Episode) -> some View {
+        if isDone(episode) {
+            // The row already says "Played".
+            icon("checkmark").accessibilityHidden(true)
+        } else {
+            let isQueued = model.queue.contains(episode)
+            Button { isQueued ? model.queue.remove(episode) : model.queue.add(episode) } label: {
+                if isQueued {
+                    Image(systemName: Queue.icon)
+                        .font(.footnote.weight(.black))
+                        .foregroundStyle(Color(colour))
+                        .frame(width: 32, height: 32)
+                        .background(Color(colour.ink), in: .circle)
+                        .frame(width: 48, height: 48, alignment: .trailing)
+                        .contentShape(.rect)
+                } else {
+                    icon("plus.circle")
+                }
+            }
+            .accessibilityLabel(isQueued ? "Remove \(episode.title) from the queue" : "Add \(episode.title) to the queue")
         }
-        .accessibilityLabel(isQueued ? "Remove \(episode.title) from the queue" : "Add \(episode.title) to the queue")
+    }
+
+    private func icon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.title2.weight(.semibold))
+            .frame(width: 32)
+            .frame(width: 48, height: 48, alignment: .trailing)
+            .contentShape(.rect)
     }
 }
