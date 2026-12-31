@@ -92,10 +92,14 @@
   .earlier summary { cursor:pointer; font-weight:700; color:var(--accent); }
   .earlier .releases { margin-top:16px; }
 
-  footer { border-top:1px solid var(--line); padding:28px 0 40px; color:var(--muted); font-size:14px; display:flex; flex-wrap:wrap; gap:8px 20px; justify-content:space-between; }
+  footer { border-top:1px solid var(--line); padding:32px 0 48px; color:var(--muted); font-size:14px; display:grid; grid-template-columns:repeat(3, auto); justify-content:space-between; align-items:center; gap:16px 32px; }
+  footer span, footer .repo { display:flex; align-items:center; gap:10px; }
+  footer svg { flex:none; width:18px; height:18px; }
+  footer .repo { color:inherit; }
 
   @media (max-width: 1000px) and (min-width: 821px) { .grid.four { grid-template-columns:repeat(2, minmax(0, 1fr)); } .grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 820px) {
+    footer { grid-template-columns:1fr; }
     .start { grid-template-columns:minmax(0, 1fr); gap:32px; }
     .hero { padding:24px 0 28px; }
     .grid, .grid.four { grid-template-columns:minmax(0, 1fr); }
@@ -234,6 +238,24 @@ npm run service -- install</code></pre>
       <!-- release-notes:start -->
       <ol class="releases">
         <li class="release">
+          <time datetime="2026-12-30T07:42:26Z">30 Dec 2026, 07:42 UTC</time>
+          <h3>Tap the unread counter to show or hide read posts</h3>
+          <p>Tap the unread counter at the top of the page to show or hide posts you&#39;ve already read, without opening the menu. The eye icon tells you which you&#39;re looking at.</p>
+          <p class="refs"><a href="https://github.com/aRSS-app/arss-app/releases/tag/v0.2.1">v0.2.1</a> · <a href="https://github.com/aRSS-app/arss-app/pull/24">Pull request #24</a> · <a href="https://github.com/aRSS-app/arss-app/commit/ca0052c"><code>ca0052c</code></a></p>
+        </li>
+        <li class="release">
+          <time datetime="2026-12-28T09:58:00Z">28 Dec 2026, 09:58 UTC</time>
+          <h3>Tidy the website footer</h3>
+          
+          <p class="refs"><a href="https://github.com/aRSS-app/arss-app/pull/23">Pull request #23</a> · <a href="https://github.com/aRSS-app/arss-app/commit/a8b29c4"><code>a8b29c4</code></a></p>
+        </li>
+        <li class="release">
+          <time datetime="2026-12-28T09:35:47Z">28 Dec 2026, 09:35 UTC</time>
+          <h3>Show the version in the sidebar and publish GitHub releases</h3>
+          <p>The bottom of the menu now shows which version of aRSS you&#39;re running, with links to the arss.app website and the releases on GitHub. Every update now gets its own version number.</p>
+          <p class="refs"><a href="https://github.com/aRSS-app/arss-app/releases/tag/v0.2.0">v0.2.0</a> · <a href="https://github.com/aRSS-app/arss-app/pull/22">Pull request #22</a> · <a href="https://github.com/aRSS-app/arss-app/commit/bd6a8fb"><code>bd6a8fb</code></a></p>
+        </li>
+        <li class="release">
           <time datetime="2026-12-27T19:15:43Z">27 Dec 2026, 19:15 UTC</time>
           <h3>Slide the mobile menu in over a blurred page; make Show read a switch</h3>
           <p>On phones, the menu now slides in from the left over a blurred page, with bigger links that are easier to tap. The button that opens it turns into a cross in the same spot, and you keep your place in the timeline when you close it. Show read is now a simple on/off switch.</p>
@@ -245,6 +267,10 @@ npm run service -- install</code></pre>
           <p>Finished everything? Instead of a blank page, you now get a silly little animation and a line to match. Tap it for another.</p>
           <p class="refs"><a href="https://github.com/aRSS-app/arss-app/pull/19">Pull request #19</a> · <a href="https://github.com/aRSS-app/arss-app/commit/83e55b6"><code>83e55b6</code></a></p>
         </li>
+      </ol>
+      <details class="earlier">
+        <summary>Earlier releases</summary>
+        <ol class="releases">
         <li class="release">
           <time datetime="2026-12-27T14:53:26Z">27 Dec 2026, 14:53 UTC</time>
           <h3>Remove a stray file from the website</h3>
@@ -263,10 +289,6 @@ npm run service -- install</code></pre>
           <p>The unread count at the top of your timeline now sits in a neat little pill, which shimmers each time you finish a post and the number drops.</p>
           <p class="refs"><a href="https://github.com/aRSS-app/arss-app/pull/16">Pull request #16</a> · <a href="https://github.com/aRSS-app/arss-app/commit/acfe4fe"><code>acfe4fe</code></a></p>
         </li>
-      </ol>
-      <details class="earlier">
-        <summary>Earlier releases</summary>
-        <ol class="releases">
         <li class="release">
           <time datetime="2026-12-26T16:17:35Z">26 Dec 2026, 16:17 UTC</time>
           <h3>Tidy the row under each post and mark posts read in view</h3>
@@ -381,8 +403,9 @@ npm run service -- install</code></pre>
   </main>
 
   <footer>
-    <span>aRSS · Reclaim your content. Made by <a href="https://sijobling.com/">Si Jobling</a>, making open source fun since 2003.</span>
-    <span><a href="/releases.xml">Release notes feed</a> · <a href="https://github.com/aRSS-app/arss-app">github.com/aRSS-app/arss-app</a></span>
+    <span><svg viewBox="3 3 26 26" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="22" r="3" fill="currentColor" stroke="none"/><path d="M7 13a12 12 0 0 1 12 12M7 6a19 19 0 0 1 19 19"/></svg>aRSS - reclaiming your content timeline</span>
+    <a class="repo" href="https://github.com/aRSS-app/arss-app"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>aRSS-app/arss-app</a>
+    <div>Made by <a href="https://sijobling.com/">Si Jobling</a>, making open source fun since 2003.</div>
   </footer>
 </div>
 <script>

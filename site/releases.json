@@ -1,5 +1,31 @@
 [
   {
+    "title": "Tap the unread counter to show or hide read posts",
+    "version": "0.2.1",
+    "summary": "Tap the unread counter at the top of the page to show or hide posts you've already read, without opening the menu. The eye icon tells you which you're looking at.",
+    "date": "2026-12-30T07:42:26Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/24",
+    "number": 24,
+    "commit": "ca0052c"
+  },
+  {
+    "title": "Tidy the website footer",
+    "summary": "",
+    "date": "2026-12-28T09:58:00Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/23",
+    "number": 23,
+    "commit": "a8b29c4"
+  },
+  {
+    "title": "Show the version in the sidebar and publish GitHub releases",
+    "version": "0.2.0",
+    "summary": "The bottom of the menu now shows which version of aRSS you're running, with links to the arss.app website and the releases on GitHub. Every update now gets its own version number.",
+    "date": "2026-12-28T09:35:47Z",
+    "url": "https://github.com/aRSS-app/arss-app/pull/22",
+    "number": 22,
+    "commit": "bd6a8fb"
+  },
+  {
     "title": "Slide the mobile menu in over a blurred page; make Show read a switch",
     "summary": "On phones, the menu now slides in from the left over a blurred page, with bigger links that are easier to tap. The button that opens it turns into a cross in the same spot, and you keep your place in the timeline when you close it. Show read is now a simple on/off switch.",
     "date": "2026-12-27T19:15:43Z",

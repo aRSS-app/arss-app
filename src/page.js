@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { version as release } from './version.js';
 
 // The app page with a version stamped into it, so an open copy (say, a home-screen app iOS has kept
 // suspended) can tell the server now has a newer one. Re-read only when the file changes, so edits
@@ -9,7 +10,8 @@ export function appPage(file) {
   return () => {
     const { mtimeMs } = statSync(file);
     if (mtimeMs !== mtime) {
-      const html = readFileSync(file, 'utf8');
+      // Stamped before hashing, so a new release also counts as an update.
+      const html = readFileSync(file, 'utf8').replaceAll('__APP_VERSION__', release);
       const version = createHash('sha1').update(html).digest('hex').slice(0, 12);
       page = { version, html: html.replace('__ARSS_VERSION__', version) };
       mtime = mtimeMs;

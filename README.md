@@ -35,7 +35,7 @@ This gives us a chance to tap into data structures that already exist, where peo
 
 - A single chronological timeline of everything you subscribe to: blogs, podcasts, YouTube channels, newsletters, anything with an RSS or Atom feed
 - A profile page for each feed you follow, plus search
-- Posts mark themselves read as they reach the top half of the screen or when you open them, with a tick like a messaging app. A pill in the header shows how many unread posts are left, with a little shimmer each time the count drops. Read posts are hidden unless you turn on Show read in the menu. When there's nothing left to read, you get a silly animation instead of a blank page (tap it for another)
+- Posts mark themselves read as they reach the top half of the screen or when you open them, with a tick like a messaging app. A pill in the header shows how many unread posts are left, with a little shimmer each time the count drops. Read posts are hidden unless you tap that pill, or turn on Show read in the menu. When there's nothing left to read, you get a silly animation instead of a blank page (tap it for another)
 - Like posts with a heart to find them again on the Liked page, even after you unfollow the feed
 - Share a post through your device's share sheet and choose where it goes. Where there isn't one, the link is copied instead
 - Find my friends (experimental): give it the following list from your Threads data export, and it looks for a site with a feed in each person's bio so you can follow them here. Threads doesn't publish bio links, so it finds sites mentioned in their bio, or on their Mastodon or Bluesky profile if they use the same username there
@@ -107,7 +107,11 @@ The landing page at [arss.app](https://arss.app) lives in `site/`. It is plain s
 
 The landing page has release notes, also published as an RSS feed at <https://arss.app/releases.xml> (follow it in aRSS by typing `arss.app`). They update themselves: when a pull request is merged into `main`, [a GitHub Action](.github/workflows/release-notes.yml) adds a note to `site/releases.json`, renders it into `site/index.html` and `site/releases.xml`, commits that to `main` and deploys the page.
 
-The note is the **Release note** section of the PR description, so write one or two plain-English sentences there for people who use aRSS. Leave it empty and Claude writes one from the title and description (if the `ANTHROPIC_API_KEY` secret is set), or the PR title is used. To fix a note, edit `site/releases.json` and run `node scripts/release-notes.js`.
+The note is the **Release note** section of the PR description, so write one or two plain-English sentences there for people who use aRSS. Leave it empty and Claude writes one from the title and description (if the `ANTHROPIC_API_KEY` secret is set), or the PR title is used.
+
+Merging also raises the version in `package.json` and publishes a [GitHub release](https://github.com/aRSS-app/arss-app/releases). The **Version** section of the PR description says how far: `patch` for a fix or small improvement (the default), `minor` for a new feature, `major` for something people must act on when they update, or `none` for no release.
+
+To fix a note, edit `site/releases.json` and run `node scripts/release-notes.js`.
 
 Deploying from the Action needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Without them the notes are still committed and go live on the next `npm run deploy:site`.
 

@@ -7,7 +7,28 @@
     <description>What's new in aRSS, the self-hosted RSS reader with a social-style timeline.</description>
     <language>en-gb</language>
     <image><url>https://arss.app/img/arss-icon.png</url><title>aRSS release notes</title><link>https://arss.app/</link></image>
-    <lastBuildDate>Sun, 27 Dec 2026 19:15:43 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 07:42:26 GMT</lastBuildDate>
+    <item>
+      <title>Tap the unread counter to show or hide read posts</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/24</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/24</guid>
+      <pubDate>Wed, 30 Dec 2026 07:42:26 GMT</pubDate>
+      <description>Tap the unread counter at the top of the page to show or hide posts you&#39;ve already read, without opening the menu. The eye icon tells you which you&#39;re looking at.</description>
+    </item>
+    <item>
+      <title>Tidy the website footer</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/23</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/23</guid>
+      <pubDate>Mon, 28 Dec 2026 09:58:00 GMT</pubDate>
+      <description>Tidy the website footer</description>
+    </item>
+    <item>
+      <title>Show the version in the sidebar and publish GitHub releases</title>
+      <link>https://github.com/aRSS-app/arss-app/pull/22</link>
+      <guid isPermaLink="true">https://github.com/aRSS-app/arss-app/pull/22</guid>
+      <pubDate>Mon, 28 Dec 2026 09:35:47 GMT</pubDate>
+      <description>The bottom of the menu now shows which version of aRSS you&#39;re running, with links to the arss.app website and the releases on GitHub. Every update now gets its own version number.</description>
+    </item>
     <item>
       <title>Slide the mobile menu in over a blurred page; make Show read a switch</title>
       <link>https://github.com/aRSS-app/arss-app/pull/20</link>
