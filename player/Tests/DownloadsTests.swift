@@ -6,7 +6,8 @@ import Testing
 @MainActor
 struct DownloadsTests {
     private let defaults = UserDefaults(suiteName: UUID().uuidString)!
-    private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    private let temporary = TemporaryFolder()
+    private var folder: URL { temporary.url }
     private let feed = URL(string: "https://example.com/feed")!
 
     private func downloads() -> Downloads {

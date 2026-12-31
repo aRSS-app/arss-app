@@ -68,6 +68,7 @@ struct FeedTests {
 
     @MainActor @Test func keepsTheLastCopyWhenTheFeedCannotBeReached() async throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
         let data = rss(#"<item><title>Kept</title><enclosure url="https://example.com/a.mp3" type="audio/mpeg"/></item>"#)
         let first = Subscription(title: "Show", url: address, folder: folder) { _ in data }
         await first.open()

@@ -3,7 +3,8 @@ import Testing
 @testable import aRSSPlayer
 
 struct EventLogTests {
-    private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    private let temporary = TemporaryFolder()
+    private var folder: URL { temporary.url }
 
     private func event(_ ts: String, _ kind: ListeningEvent.Kind = .play) throws -> ListeningEvent {
         return ListeningEvent(

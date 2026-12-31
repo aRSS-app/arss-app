@@ -6,10 +6,11 @@ import Testing
 @MainActor @Suite(.serialized)
 struct PlayerTests {
     private let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    private let temporary = TemporaryFolder()
     private let speaker = ListeningEvent.Output(name: "Speaker", type: "speaker")
 
     private func episode(seconds: Double) throws -> Episode {
-        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+        let url = temporary.url.appending(path: "\(UUID().uuidString).wav")
         let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 8000, channels: 1))
         let frames = AVAudioFrameCount(seconds * 8000)
         let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames))

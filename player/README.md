@@ -34,6 +34,6 @@ In the Files app: On My iPhone, aRSS player, Listening log. There's one `.jsonl`
 xcodebuild test -project aRSSPlayer.xcodeproj -scheme aRSSPlayer -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-They play silent files and read feeds they make themselves, so they need no network. The UI tests tap through the main screens.
+They play silent files and read feeds they make themselves, so they need no network. They delete those files when they finish. The UI tests tap through the main screens.
 
-Debug builds also take launch arguments: `-fixtures <folder URL>` (feeds are read from files there named after the end of their address, with separate shows, places and log), `-media <file URL>` (played instead of any episode's audio) and `-progress <seconds>` (how often a playing episode is logged). Use `-media` when testing, because streaming a real episode counts towards the show's download figures.
+Debug builds also take launch arguments: `-fixtures <folder URL>` (feeds are read from files there named after the end of their address, with separate shows, places and log, whose files are saved in that folder too), `-media <file URL>` (played instead of any episode's audio) and `-progress <seconds>` (how often a playing episode is logged). Use `-media` when testing, because streaming a real episode counts towards the show's download figures.

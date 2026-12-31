@@ -5,7 +5,8 @@ import Testing
 @MainActor
 struct LibraryTests {
     private let defaults = UserDefaults(suiteName: UUID().uuidString)!
-    private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    private let temporary = TemporaryFolder()
+    private var folder: URL { temporary.url }
 
     /// A tiny web: addresses and what they return.
     private func library(_ web: [String: String] = [:]) -> Library {

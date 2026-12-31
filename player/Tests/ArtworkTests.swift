@@ -10,7 +10,8 @@ private actor Counter {
 
 @MainActor
 struct ArtworkTests {
-    private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    private let temporary = TemporaryFolder()
+    private var folder: URL { temporary.url }
     private let url = URL(string: "https://example.com/cover.png")!
     private let cover: Data = {
         let format = UIGraphicsImageRendererFormat()

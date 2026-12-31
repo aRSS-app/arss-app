@@ -47,19 +47,20 @@ final class AppModel {
         var downloads: Downloads?
         #if DEBUG
         // Launch arguments for testing: -fixtures <folder URL> -media <file URL> -progress <seconds>
+        var testing = URL.temporaryDirectory
         let arguments = UserDefaults.standard
         if arguments.double(forKey: "progress") > 0 { interval = arguments.double(forKey: "progress") }
         if let fixtures = arguments.string(forKey: "fixtures").flatMap(URL.init) {
             // Feeds come from files named after the end of their address, and nothing touches the real shows or log.
-            let name = fixtures.lastPathComponent
-            let folder = URL.temporaryDirectory.appending(path: name)
-            defaults = UserDefaults(suiteName: name)!
-            log = EventLog(folder: folder.appending(path: "Listening log"))
-            library = Library(defaults: defaults, folder: folder) { try Data(contentsOf: fixtures.appending(path: $0.lastPathComponent)) }
+            // What the app saves goes in there too, so whoever made the folder can delete the lot.
+            testing = fixtures.appending(path: "Saved")
+            defaults = UserDefaults(suiteName: fixtures.lastPathComponent)!
+            log = EventLog(folder: testing.appending(path: "Listening log"))
+            library = Library(defaults: defaults, folder: testing) { try Data(contentsOf: fixtures.appending(path: $0.lastPathComponent)) }
         }
         if let media = arguments.string(forKey: "media").flatMap(URL.init) {
             // Only an ordinary session can read a file.
-            downloads = Downloads(defaults: defaults, folder: .temporaryDirectory.appending(path: "Test downloads"), configuration: .default) { _ in media }
+            downloads = Downloads(defaults: defaults, folder: testing.appending(path: "Test downloads"), configuration: .default) { _ in media }
         }
         #endif
         self.defaults = defaults

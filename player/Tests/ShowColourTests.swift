@@ -47,6 +47,7 @@ struct ShowColourTests {
     @Test func aShowKeepsItsColourAfterUnfollowingAndRelaunching() async throws {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
         let art = cover(.blue)
         let feed = Data("<rss><channel><title>HF</title><image><url>https://example.com/a.png</url></image></channel></rss>".utf8)
         func library() -> Library {

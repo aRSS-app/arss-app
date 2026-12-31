@@ -33,6 +33,11 @@ final class ShowsUITests: XCTestCase {
     private func launch() throws -> XCUIApplication {
         let (folder, media) = try fixtures()
         let app = XCUIApplication()
+        // The app keeps its own files in there too.
+        addTeardownBlock { @MainActor in
+            app.terminate()
+            try FileManager.default.removeItem(at: folder)
+        }
         app.launchArguments = ["-fixtures", folder.absoluteString, "-media", media.absoluteString]
         app.launch()
         return app
