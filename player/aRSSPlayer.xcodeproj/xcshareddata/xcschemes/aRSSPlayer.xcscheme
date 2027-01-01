@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme LastUpgradeVersion="2730" version="1.7">
+   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+      <BuildActionEntries>
+         <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A55000000000000000000004" BuildableName="aRSSPlayer.app" BlueprintName="aRSSPlayer" ReferencedContainer="container:aRSSPlayer.xcodeproj"/></BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction buildConfiguration="Debug">
+      <Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A55000000000000000000005" BuildableName="aRSSPlayerTests.xctest" BlueprintName="aRSSPlayerTests" ReferencedContainer="container:aRSSPlayer.xcodeproj"/></TestableReference><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A55000000000000000000026" BuildableName="aRSSPlayerUITests.xctest" BlueprintName="aRSSPlayerUITests" ReferencedContainer="container:aRSSPlayer.xcodeproj"/></TestableReference></Testables>
+   </TestAction>
+   <LaunchAction buildConfiguration="Debug">
+      <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A55000000000000000000004" BuildableName="aRSSPlayer.app" BlueprintName="aRSSPlayer" ReferencedContainer="container:aRSSPlayer.xcodeproj"/></BuildableProductRunnable>
+   </LaunchAction>
+</Scheme>
