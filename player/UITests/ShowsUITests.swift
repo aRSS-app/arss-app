@@ -88,6 +88,49 @@ final class ShowsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Second episode"].exists)
     }
 
+    func testAnInterruptedEpisodePlaysNext() throws {
+        let app = try launch()
+        XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 10))
+        row("House Finesse", app).tap()
+        XCTAssertTrue(row("First episode", app).waitForExistence(timeout: 10))
+        row("First episode", app).tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Queue, empty"].exists)
+        for _ in 0..<4 { app.buttons["Forward 30 seconds"].tap() }
+
+        // One that isn't in the queue takes over, and the first lines up behind it.
+        app.buttons["Shows"].tap()
+        XCTAssertTrue(row("Second episode", app).waitForExistence(timeout: 5))
+        row("Second episode", app).tap()
+        XCTAssertTrue(app.buttons["Queue, 1, next: First episode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Second episode"].exists)
+
+        // It carries on from where it stopped, and the finished one isn't queued.
+        app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertTrue(app.staticTexts["First episode"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Queue, empty"].exists)
+        app.buttons["Pause"].tap()
+        func seconds(_ element: XCUIElement) -> Int {
+            (element.value as? String ?? "").split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 }
+        }
+        let position = app.staticTexts["Position"], left = app.buttons["Time left"]
+        XCTAssertTrue((120...180).contains(seconds(position)), position.debugDescription)
+
+        // The time on the right is what's left, until it's tapped, and the choice is kept.
+        XCTAssertEqual(seconds(position) + seconds(left), 600)
+        left.tap()
+        XCTAssertTrue(app.buttons["Length"].waitForExistence(timeout: 5))
+        XCTAssertEqual(seconds(app.buttons["Length"]), 600)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Length"].waitForExistence(timeout: 10))
+        app.buttons["Length"].tap()
+        XCTAssertTrue(left.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testQueuePlaysTheNextEpisode() throws {
         let app = try launch()
         XCTAssertTrue(row("House Finesse", app).waitForExistence(timeout: 10))

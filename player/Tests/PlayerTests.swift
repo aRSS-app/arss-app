@@ -184,6 +184,18 @@ struct PlayerTests {
         #expect(player.progress(of: episode) == .played)
     }
 
+    @Test func playingAFinishedEpisodeAgainMeansItIsNotFinished() async throws {
+        let player = Player(defaults: defaults)
+        #expect(player.isFinished)
+        let stream = player.events()
+        player.start(try episode(seconds: 1))
+        #expect(!player.isFinished)
+        #expect(await next(2, from: stream).last?.event == .finished)
+        #expect(player.isFinished)
+        player.play()
+        #expect(!player.isFinished)
+    }
+
     @Test func skipsWorkBeforeTheLengthIsKnown() async throws {
         var episode = try episode(seconds: 300)
         episode.duration = 0

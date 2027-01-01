@@ -267,24 +267,32 @@ struct PlayerView: View {
         .buttonStyle(.plain)
     }
 
-    /// Where you are, large, with the total beside it in the last third.
+    /// Where you are, large, with the time left beside it in the last third. Tap that for the full length.
     private var times: some View {
-        let position = clock(dragging ?? player.position)
-        let total = player.duration > 0 ? clock(player.duration) : "–:––"
+        // Rounded first, so the two always add up to the length.
+        let position = (dragging ?? player.position).rounded(), length = player.duration.rounded()
+        let isKnown = length > 0
+        let other = clock(model.showsLength ? length : length - position)
         return Thirds {
-            Text(position)
+            Text(clock(position))
+                .accessibilityLabel("Position")
+                .accessibilityValue(clock(position))
                 .font(.system(size: 72, weight: .black))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(total)
-                .font(.title2.weight(.bold))
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            Button { model.showsLength.toggle() } label: {
+                Text(!isKnown ? "–:––" : model.showsLength ? other : "−\(other)")
+                    .font(.title2.weight(.bold))
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(model.showsLength ? "Length" : "Time left")
+            .accessibilityValue(isKnown ? other : "Unknown")
+            .accessibilityHint(model.showsLength ? "Shows the time left" : "Shows the length")
         }
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.5)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Position")
-        .accessibilityValue("\(position) of \(total)")
     }
 
     private var footer: some View {

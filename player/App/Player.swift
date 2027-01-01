@@ -76,6 +76,9 @@ final class Player {
         return defaults.bool(forKey: "played:\(episode.id)") ? .played : .unplayed
     }
 
+    /// Whether the current episode is over. One being played again isn't, though its last place saved may be the end.
+    var isFinished: Bool { !isPlaying && episode.map { progress(of: $0) == .played } ?? true }
+
     /// Plays an episode from where it was left, first closing off the one before it.
     func start(_ new: Episode) {
         if new.id != episode?.id {

@@ -10,7 +10,9 @@ A show can also queue its own episodes. Open the show, then Settings in its menu
 
 To unfollow, swipe a show left or use the menu on its page. Your listening log and place in each episode are kept. Each show's colour is the strongest one in its cover art, adjusted if needed so text on it stays readable. Covers are shrunk and kept on the phone, so they also show offline once seen. Feeds are always fetched over https, because iOS refuses plain http.
 
-On the player, double tap the right of the cover for the next episode in the queue, or the left for the one you played before. Going back puts the one you were on at the front of the queue. The button at the bottom right of the cover opens the queue.
+On the player, double tap the right of the cover for the next episode in the queue, or the left for the one you played before. Going back puts the one you were on at the front of the queue. So does choosing another episode from a list while one is part-played: yours plays straight away, and the one it interrupted is next, from where it stopped. Skipping ahead with a double tap doesn't queue it again, but keeps its place. The button at the bottom right of the cover opens the queue.
+
+The time on the right of the player is how long is left in the episode, before any change for speed. Tap it to see the full length instead; the choice is remembered.
 
 Swipe the cover sideways, or tap the button at the bottom, to turn it over for the show notes. In an episode list, hold an episode and choose Show notes. Links open in the browser, and a time at the start of a line or in brackets jumps to that point. Only text, lists and web links are shown: images and anything else in a feed's HTML are left out, so reading notes doesn't contact anyone.
 

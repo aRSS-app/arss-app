@@ -37,6 +37,8 @@ final class AppModel {
     /// How many events have been saved since the app opened, so a screen showing the log knows when to look again.
     private(set) var logged = 0
     private(set) var logProblem: String?
+    /// Whether the player shows an episode's full length instead of the time left.
+    var showsLength: Bool { didSet { defaults.set(showsLength, forKey: "showsLength") } }
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var isUpdatingDownloads = false
 
@@ -65,6 +67,7 @@ final class AppModel {
         }
         #endif
         self.defaults = defaults
+        showsLength = defaults.bool(forKey: "showsLength")
         let shows = library ?? Library(defaults: defaults)
         self.library = shows
         queue = Queue(defaults: defaults)
@@ -107,27 +110,32 @@ final class AppModel {
         }
     }
 
-    /// Plays an episode, and remembers it for next time the app opens.
+    /// Plays an episode picked from a list. The one it interrupts goes to the front of the queue, unless it's finished.
     func choose(_ episode: Episode) {
-        if let current = player.episode, current.id != episode.id { queue.played(current) }
+        if let current = player.episode, current.id != episode.id {
+            queue.played(current)
+            if !player.isFinished { queue.playNext(current) }
+        }
         start(episode)
     }
 
     /// Moves on to the next episode in the queue. False if there isn't one.
+    /// The current one isn't queued again, or skipping would only go back and forth between two.
     func playNext() -> Bool {
         guard let next = queue.next() else { return false }
-        choose(next)
+        if let current = player.episode { queue.played(current) }
+        start(next)
         return true
     }
 
     /// Goes back to the episode that played before this one. False if there isn't one.
     func playPrevious() -> Bool {
-        let isDone = player.episode.map { player.progress(of: $0) == .played } ?? true
-        guard let previous = queue.previous(replacing: player.episode, isDone: isDone) else { return false }
+        guard let previous = queue.previous(replacing: player.episode, isDone: player.isFinished) else { return false }
         start(previous)
         return true
     }
 
+    /// Plays an episode, and remembers it for next time the app opens.
     private func start(_ episode: Episode) {
         var episode = episode
         #if DEBUG
